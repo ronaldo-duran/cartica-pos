@@ -210,11 +210,15 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.50.2'
-          cache: true
+      # flutter-action necesita `unzip`, que la imagen de Windows no trae: se
+      # instala Flutter a mano con el `tar` de Windows, que abre zip rapido.
+      - name: Instalar Flutter
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          Invoke-WebRequest -Uri https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.2-stable.zip -OutFile flutter.zip
+          tar -xf flutter.zip -C C:\
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - run: flutter pub get
 

@@ -3,23 +3,30 @@
 declare(strict_types=1);
 
 /*
-| `declare(strict_types=1)` en todo el codigo propio. Se lee el archivo en vez
-| de usar el preset de Pest porque laravel/pint comparte el espacio de nombres
-| App y el preset barreria sus clases.
+| `declare(strict_types=1)` en todo el codigo propio y nada de `$guarded = []`
+| en el codigo de la aplicacion. Se leen los archivos en vez de usar el preset
+| de Pest porque laravel/pint comparte el espacio de nombres App y el preset
+| barreria sus clases.
 */
 
-dataset('archivos propios', function (): array {
-    $roots = ['app', 'config', 'database', 'routes', 'tests'];
+const CLOUD_ROOT = __DIR__.'/../..';
+
+/**
+ * @param  list<string>  $roots
+ * @return array<string, array{0: string}>
+ */
+function php_files_in(array $roots): array
+{
     $files = [];
 
     foreach ($roots as $root) {
         $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator(base_path($root), FilesystemIterator::SKIP_DOTS),
+            new RecursiveDirectoryIterator(CLOUD_ROOT.'/'.$root, FilesystemIterator::SKIP_DOTS),
         );
 
         foreach ($iterator as $file) {
             if ($file->getExtension() === 'php') {
-                $files[] = str_replace(base_path().'/', '', $file->getPathname());
+                $files[] = str_replace(CLOUD_ROOT.'/', '', $file->getPathname());
             }
         }
     }
@@ -27,12 +34,16 @@ dataset('archivos propios', function (): array {
     sort($files);
 
     return array_combine($files, array_map(fn (string $f): array => [$f], $files));
-});
+}
+
+dataset('archivos propios', fn (): array => php_files_in(['app', 'config', 'database', 'routes', 'tests']));
+
+dataset('codigo de la aplicacion', fn (): array => php_files_in(['app', 'config', 'database', 'routes']));
 
 it('declara strict_types', function (string $file): void {
-    expect(file_get_contents(base_path($file)))->toContain('declare(strict_types=1);');
+    expect(file_get_contents(CLOUD_ROOT.'/'.$file))->toContain('declare(strict_types=1);');
 })->with('archivos propios');
 
 it('nunca abre la asignacion masiva con $guarded = []', function (string $file): void {
-    expect(file_get_contents(base_path($file)))->not->toMatch('/\$guarded\s*=\s*\[\s*\]/');
-})->with('archivos propios');
+    expect(file_get_contents(CLOUD_ROOT.'/'.$file))->not->toMatch('/\$guarded\s*=\s*\[\s*\]/');
+})->with('codigo de la aplicacion');
