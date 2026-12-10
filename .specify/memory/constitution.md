@@ -83,8 +83,8 @@ y le tiene que costar poco a la empresa.
   app (ADR 0001). Un tercero exige ADR.
 - No se agrega una libreria para algo que el framework ya hace.
 - No se vende hardware. Se publica una lista de equipos e impresoras probados.
-- Integracion continua a dieta: lo esencial en el pull request, lo pesado al
-  etiquetar una version (ADR 0005).
+- Integracion continua medida: todo mientras el repositorio sea publico, a
+  dieta cuando sea privado (ADR 0005).
 
 ## Principio 7 · Privacidad
 

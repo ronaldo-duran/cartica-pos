@@ -13,6 +13,14 @@ saldran del cupo compartido.
 
 ## Decision
 
+**Mientras el repositorio sea publico** (ADR 0003) los minutos son gratis y
+corre todo en cada pull request y en cada push a `main`: documentacion,
+commits, secretos, workflows, la nube en PHP 8.3 y 8.4 sobre PostgreSQL 18 y
+SQLite con cobertura, y la app con analisis, pruebas, cobertura y APK. La
+compilacion para Windows corre al llegar a `main` y al etiquetar.
+
+**Cuando pase a privado** (spec 010) se aplica la dieta:
+
 - **En un pull request:** un trabajo para la nube (linters, analisis estatico
   y pruebas) y uno para la app (`flutter analyze` y `flutter test`), los dos
   en Linux. Si el pull request solo toca documentacion, solo corre el linter

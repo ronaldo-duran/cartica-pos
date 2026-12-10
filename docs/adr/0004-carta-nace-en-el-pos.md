@@ -28,8 +28,8 @@ la carta, hay dos copias de la verdad y conflictos.
 
 - Un solo lugar para editar la carta, sin conflictos.
 - Cartica sigue funcionando para quien no usa el POS.
-- Queda por decidir donde se suben las fotos de producto (pregunta abierta de
-  la spec 001).
+- Queda por decidir donde se suben las fotos de producto (pregunta abierta
+  PA-002-01 de la spec 002).
 
 ## Alternativas consideradas
 

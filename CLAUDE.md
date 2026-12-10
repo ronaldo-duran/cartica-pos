@@ -44,13 +44,41 @@ constitucion -> spec -> plan -> tasks -> implementacion -> verificacion
 - No ejecutes despliegues reales ni crees etiquetas de version: las crea
   Ronaldo.
 
+## Comandos
+
+| Que | Donde | Comando |
+| --- | --- | --- |
+| Linter de markdown | raiz | `npm run lint:md` |
+| Formato PHP | `cloud/` | `composer lint` / `composer fix` |
+| Analisis estatico PHP (nivel max) | `cloud/` | `composer analyse` |
+| Pruebas rapidas (SQLite) | `cloud/` | `composer test` |
+| Pruebas con cobertura en PostgreSQL | `cloud/` | `composer test:pgsql` |
+| Formato Dart | `app/` | `dart format lib test` |
+| Analisis Dart | `app/` | `flutter analyze --fatal-infos` |
+| Pruebas con cobertura | `app/` | `flutter test --coverage` y `../scripts/lcov-min.sh coverage/lcov.info 80` |
+
+Antes de cerrar una tarea, todo lo anterior en verde. El CI corre ademas la
+nube en PHP 8.3 y 8.4, el APK y la compilacion para Windows (ADR 0005).
+
+## Estructura (ADR 0007)
+
+```text
+.specify/memory/constitution.md   principios no negociables
+specs/                            specs, planes y tareas
+docs/adr/                         decisiones de arquitectura
+docs/roadmap.md                   fases y orden de las specs
+docs/contracts/                   contrato de la API y de los eventos
+cloud/                            nube en Laravel
+app/                              app de la caja en Flutter
+```
+
 ## Stack (ADR 0001)
 
 - Nube: PHP 8.3, Laravel 12, PostgreSQL 18, Filament 5 para el panel del
   dueno, Pest para pruebas.
 - App: Flutter estable, Dart, SQLite local, impresion ESC/POS.
-- Integracion continua a dieta (ADR 0005): poco en el pull request, lo pesado
-  al etiquetar.
+- Integracion continua (ADR 0005): todo mientras el repositorio sea publico;
+  a dieta cuando pase a privado.
 
 ## Lo que no debes hacer
 

@@ -23,6 +23,26 @@ Las plantillas estan en `_templates/`.
 
 ## Las specs
 
-| Spec | Tema | Estado |
-| --- | --- | --- |
-| [001-caja-que-vende-sin-internet](./001-caja-que-vende-sin-internet/spec.md) | Fase 1: carta, cajas, pedido, cobro, impresion, anulacion, cierre, ventas sin internet, reporte del dia y conexion con Cartica | Borrador |
+El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
+
+| Spec | Tema | Fase | Estado |
+| --- | --- | --- | --- |
+| [001-plataforma-base](./001-plataforma-base/spec.md) | Cuenta, panel, usuarios con PIN y cajas vinculadas (con plan y tareas) | 1 | Borrador |
+| [002-carta-en-la-nube](./002-carta-en-la-nube/spec.md) | Carta por versiones, agotados e importacion de Cartica | 1 | Borrador |
+| [003-pedido-y-cobro](./003-pedido-y-cobro/spec.md) | Mesas, mostrador, domicilio, pagos mixtos y numeracion por caja | 1 | Borrador |
+| [004-sincronizacion](./004-sincronizacion/spec.md) | Eventos con ULID, bandeja de salida e idempotencia | 1 | Borrador |
+| [005-impresion](./005-impresion/spec.md) | Comanda por estacion y ticket en impresoras termicas | 1 | Borrador |
+| [006-turnos-y-cierre-de-caja](./006-turnos-y-cierre-de-caja/spec.md) | Apertura, movimientos de efectivo, anulaciones y cuadre | 1 | Borrador |
+| [007-reportes-del-dueno](./007-reportes-del-dueno/spec.md) | Ventas, productos, control y resumen al cierre | 1 | Borrador |
+| [008-publicar-en-cartica](./008-publicar-en-cartica/spec.md) | Carta y agotados publicados en Cartica | 1 | Borrador |
+| [009-instalacion-y-actualizacion](./009-instalacion-y-actualizacion/spec.md) | APK, instalador de Windows y aviso de version | 1 | Borrador |
+| [010-puesta-en-produccion](./010-puesta-en-produccion/spec.md) | Repositorio privado, VPS, copias, vigilancia y textos legales | 1 | Borrador |
+| [011-caja-principal-y-pantallas-de-cocina](./011-caja-principal-y-pantallas-de-cocina/spec.md) | Varias pantallas coordinadas sin internet | 2 | Idea |
+| [012-meseros-con-celular](./012-meseros-con-celular/spec.md) | Pedido desde la mesa | 2 | Idea |
+| [013-pedidos-de-cartica-a-la-caja](./013-pedidos-de-cartica-a-la-caja/spec.md) | Pedidos de la carta digital en la caja | 2 | Idea |
+| [014-pagos-integrados](./014-pagos-integrados/spec.md) | Datafono y QR | 3 | Idea |
+| [015-facturacion-electronica-dian](./015-facturacion-electronica-dian/spec.md) | Factura electronica con proveedor autorizado | 3 | Idea |
+| [016-inventario-basico](./016-inventario-basico/spec.md) | Existencias y recetas simples | 3 | Idea |
+
+Estados: **Idea** (alcance a la vista), **Borrador** (completa, espera
+revision), **Aprobada** (se puede planear e implementar), **Implementada**.

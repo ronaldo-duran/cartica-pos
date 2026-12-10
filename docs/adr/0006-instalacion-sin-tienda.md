@@ -25,6 +25,6 @@ USD al ano. Para el comercio piloto lo importante es instalar rapido.
 
 - La llave de firma del APK es un secreto critico: si se pierde, no se puede
   actualizar la app instalada. Vive fuera del repositorio, con respaldo.
-- El mecanismo de actualizacion es parte de la spec 001, no un extra.
+- El mecanismo de actualizacion es parte de la fase 1 (spec 009), no un extra.
 - El dispositivo pide una vez el permiso de instalar apps de origen
   desconocido, y Play Protect puede mostrar un aviso.
