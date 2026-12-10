@@ -27,6 +27,9 @@ carta ni a quien atribuirle una venta.
 - Varios locales bajo una misma cuenta (sucursales). Una cuenta es un local.
 - Entrada con Google u otros proveedores.
 - Segundo factor de autenticacion.
+- Una sola cuenta con Cartica. El inicio de sesion del POS es propio y
+  separado del de Cartica (PA-001-02). La conexion con Cartica va por token en
+  la spec 008.
 - Cobro de la membresia del POS (lo decide PA-001-03).
 
 ## 3. Historias de usuario
@@ -136,9 +139,9 @@ que no pueda seguir usando mi comercio.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-001-01 | ¿Como se llama el producto para el comercio: "Cartica POS", "Cartica Caja" u otro? | Ronaldo y Laura | Abierta |
-| PA-001-02 | ¿Una cuenta de Cartica y una del POS son la misma (un solo login) o separadas? Se propone separadas en la fase 1 y unir despues. | Ronaldo | Abierta |
-| PA-001-03 | ¿El POS se cobra aparte o va incluido en un plan de Cartica? ¿Cuanto? | Ronaldo y Laura | Abierta |
+| PA-001-01 | ¿Como se llama el producto para el comercio? | Ronaldo y Laura | Resuelta 2026-12-10: **Cartica POS** |
+| PA-001-02 | ¿Una cuenta de Cartica y una del POS son la misma (un solo login) o separadas? | Ronaldo | Resuelta 2026-12-10: **separadas**. El POS tiene su propio inicio de sesion |
+| PA-001-03 | ¿El POS se cobra aparte o va incluido en un plan de Cartica? ¿Cuanto? | Ronaldo y Laura | Abierta (Ronaldo aun no lo define) |
 
 ## 10. Referencias
 
