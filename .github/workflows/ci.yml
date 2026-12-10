@@ -1,0 +1,221 @@
+name: CI
+
+# Mientras el repositorio sea publico los minutos son gratis, asi que corre
+# todo en cada pull request y en cada push a main (ADR 0005 y 0003). Cuando
+# pase a privado se aplica la dieta del ADR 0005.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['cloud-v*', 'app-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    name: Documentacion y commits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Linter de markdown
+        run: npm run lint:md
+
+      - name: Conventional Commits del pull request
+        if: github.event_name == 'pull_request'
+        run: npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+
+  secretos:
+    name: Escaneo de secretos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  workflows:
+    name: Linter de workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: actionlint
+        uses: reviewdog/action-actionlint@3cbf14efd750961dba35fccbf00f9e14028cb1f5 # v1.80.2
+        with:
+          fail_level: error
+
+  nube-calidad:
+    name: Nube · formato y analisis estatico
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('cloud/composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Pint y composer validate
+        run: composer lint
+
+      - name: PHPStan (nivel max)
+        run: composer analyse
+
+      - name: Auditoria de dependencias
+        run: composer audit --locked --no-interaction
+
+  nube-pruebas:
+    name: Nube · pruebas PHP ${{ matrix.php }} en ${{ matrix.db }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+        db: [pgsql, sqlite]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: cartica_pos
+          POSTGRES_USER: cartica_pos
+          POSTGRES_PASSWORD: solo-para-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cartica_pos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: cloud
+    env:
+      DB_CONNECTION: ${{ matrix.db }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: ${{ matrix.db == 'pgsql' && 'cartica_pos' || ':memory:' }}
+      DB_USERNAME: cartica_pos
+      DB_PASSWORD: solo-para-ci
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_pgsql, pdo_sqlite
+          coverage: pcov
+          tools: composer:v2
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('cloud/composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Preparar entorno
+        run: cp .env.example .env && php artisan key:generate
+
+      - name: Pest con cobertura minima del 80 %
+        run: php vendor/bin/pest --coverage --min=80
+
+  app:
+    name: App · formato, analisis, pruebas y APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analisis estatico
+        run: flutter analyze --fatal-infos
+
+      - name: Pruebas con cobertura
+        run: flutter test --coverage
+
+      - name: Cobertura minima del 80 %
+        run: ../scripts/lcov-min.sh coverage/lcov.info 80
+
+      - name: APK de prueba
+        run: flutter build apk --debug
+
+  app-windows:
+    name: App · compilacion para Windows
+    # Las maquinas Windows son las mas lentas: corre al llegar a main y al
+    # etiquetar, no en cada pull request.
+    if: github.event_name != 'pull_request'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter build windows --debug

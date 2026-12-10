@@ -1,0 +1,22 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+
+    # Las pruebas de Pest no se analizan: sus cierres no son resolubles por
+    # PHPStan. Se cuidan con Pest, Pint y las reglas de tests/Arch.
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+
+    excludePaths:
+        analyseAndScan:
+            - bootstrap/cache
+            - storage
+            - vendor
+
+    reportUnmatchedIgnoredErrors: true

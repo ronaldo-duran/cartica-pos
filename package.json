@@ -1,0 +1,15 @@
+{
+  "name": "cartica-pos",
+  "private": true,
+  "description": "Herramientas de la raiz del repositorio: linter de markdown y de commits.",
+  "type": "module",
+  "scripts": {
+    "lint:md": "markdownlint-cli2",
+    "lint:commits": "commitlint --from origin/main --to HEAD --verbose"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "markdownlint-cli2": "0.24.2"
+  }
+}

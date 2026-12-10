@@ -1,0 +1,10 @@
+{
+    "config": {
+        "default": true,
+        // Las tablas de requisitos pasan de 80 columnas.
+        "MD013": false,
+        "MD024": { "siblings_only": true },
+    },
+    "globs": ["**/*.md"],
+    "ignores": ["node_modules/**", "cloud/vendor/**", "cloud/node_modules/**", "app/build/**", "app/.dart_tool/**", ".github/**/*.md"],
+}

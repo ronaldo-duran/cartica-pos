@@ -16,3 +16,6 @@ Thumbs.db
 
 # Node (linters de documentacion)
 node_modules/
+
+# Cobertura
+coverage/
