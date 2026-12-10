@@ -1,0 +1,18 @@
+# Secretos y entornos
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+*.pfx
+*.p12
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Node (linters de documentacion)
+node_modules/
