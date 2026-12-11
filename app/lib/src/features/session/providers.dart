@@ -1,0 +1,63 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../../core/clock.dart';
+import '../../core/config.dart';
+import '../../data/api/api_client.dart';
+import '../../data/db/database.dart';
+import '../../data/secure/token_store.dart';
+import '../auth/pin_authenticator.dart';
+import '../linking/link_service.dart';
+import 'local_store.dart';
+
+/// Dependencias de la app. `main` y las pruebas sobreescriben la base, el
+/// almacen del token y el cliente HTTP.
+final configProvider = Provider<AppConfig>(
+  (ref) => AppConfig.fromEnvironment(),
+);
+
+final clockProvider = Provider<Clock>((ref) => systemClock);
+
+final databaseProvider = Provider<AppDatabase>(
+  (ref) => throw UnimplementedError('databaseProvider se sobreescribe en main'),
+);
+
+final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+
+final httpClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
+
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(
+    baseUrl: ref.watch(configProvider).apiBaseUrl,
+    httpClient: ref.watch(httpClientProvider),
+  ),
+);
+
+final localStoreProvider = Provider<LocalStore>(
+  (ref) => LocalStore(ref.watch(databaseProvider)),
+);
+
+final linkServiceProvider = Provider<LinkService>(
+  (ref) => LinkService(
+    api: ref.watch(apiClientProvider),
+    tokens: ref.watch(tokenStoreProvider),
+    store: ref.watch(localStoreProvider),
+    appVersion: ref.watch(configProvider).appVersion,
+    platform: Platform.isWindows ? 'windows' : 'android',
+    deviceName: Platform.localHostname,
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final pinAuthenticatorProvider = Provider<PinAuthenticator>(
+  (ref) => PinAuthenticator(
+    ref.watch(localStoreProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);

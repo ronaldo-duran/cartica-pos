@@ -1,0 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/session/local_store.dart';
+import '../features/session/session_controller.dart';
+
+/// Inicio de la caja con una persona adentro. La venta llega con la spec 003.
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({required this.staff, required this.info, super.key});
+
+  final Staff staff;
+  final RegisterInfo info;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${info.merchantName} · ${info.registerName}'),
+        actions: [
+          IconButton(
+            key: const Key('sign-out'),
+            tooltip: 'Salir',
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+          ),
+        ],
+      ),
+      body: Center(
+        child: Text(
+          'Hola, ${staff.name}. La caja esta lista.',
+          key: const Key('welcome'),
+        ),
+      ),
+    );
+  }
+}
