@@ -23,7 +23,19 @@ real con el piloto (spec 005, T-005-11).
 - **Bluetooth y USB en Android:** aun no. Llegan cuando el piloto tenga su
   impresora (PA-005-01).
 
-## Modelos probados
+## Equipo de la caja
 
-Ninguno todavia. Cuando se pruebe uno, anotar modelo, ancho, conexion,
-si las tildes salen bien y cuanto tarda la comanda.
+| Que | Minimo | Recomendado |
+| --- | --- | --- |
+| Android | Android 8, 2 GB de RAM, 16 GB libres | Tablet de 10 pulgadas con Android 12 o mas, 4 GB |
+| Windows | Windows 10 de 64 bits, 4 GB | Windows 11, 8 GB, disco SSD |
+| Red | Wi-Fi o cable en la misma red que la impresora | Router con IP fija para la impresora |
+| Energia | | Regulador o UPS pequena para el router y la impresora |
+
+## Modelos probados (RF-010-08)
+
+Se llena con el piloto (T-005-11, T-010-08). Una fila por equipo probado.
+
+| Equipo | Tipo | Conexion | Tildes | Comanda en | Notas | Fecha |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ninguno todavia | | | | | | |

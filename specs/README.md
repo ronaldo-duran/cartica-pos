@@ -36,7 +36,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [007-reportes-del-dueno](./007-reportes-del-dueno/spec.md) | Ventas, productos, control y resumen al cierre | 1 | Implementada |
 | [008-publicar-en-cartica](./008-publicar-en-cartica/spec.md) | Carta y agotados publicados en Cartica | 1 | Implementada (falta la API en Cartica) |
 | [009-instalacion-y-actualizacion](./009-instalacion-y-actualizacion/spec.md) | APK, instalador de Windows y aviso de version | 1 | Implementada |
-| [010-puesta-en-produccion](./010-puesta-en-produccion/spec.md) | Repositorio privado, VPS, copias, vigilancia y textos legales | 1 | Borrador |
+| [010-puesta-en-produccion](./010-puesta-en-produccion/spec.md) | Repositorio privado, VPS, copias, vigilancia y textos legales | 1 | Implementada (faltan los pasos de Ronaldo) |
 | [011-caja-principal-y-pantallas-de-cocina](./011-caja-principal-y-pantallas-de-cocina/spec.md) | Varias pantallas coordinadas sin internet | 2 | Idea |
 | [012-meseros-con-celular](./012-meseros-con-celular/spec.md) | Pedido desde la mesa | 2 | Idea |
 | [013-pedidos-de-cartica-a-la-caja](./013-pedidos-de-cartica-a-la-caja/spec.md) | Pedidos de la carta digital en la caja | 2 | Idea |

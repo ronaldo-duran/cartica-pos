@@ -1,0 +1,8 @@
+[Unit]
+Description=Cartica POS, copia de seguridad cifrada
+
+[Service]
+Type=oneshot
+User=cartica
+EnvironmentFile=/srv/cartica-pos/shared/backup.env
+ExecStart=/srv/cartica-pos/current/deploy/backup.sh

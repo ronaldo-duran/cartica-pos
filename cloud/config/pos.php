@@ -48,4 +48,10 @@ return [
      */
     'stale_after_hours' => 24,
 
+    /*
+     * Correo del equipo que recibe los avisos de error de la nube
+     * (RF-010-05). Vacio no avisa.
+     */
+    'alerts_email' => env('POS_ALERTS_EMAIL', ''),
+
 ];

@@ -1,0 +1,9 @@
+[Unit]
+Description=Cartica POS, tareas programadas
+
+[Service]
+Type=oneshot
+User=cartica
+Group=www-data
+WorkingDirectory=/srv/cartica-pos/current/cloud
+ExecStart=/usr/bin/php artisan schedule:run

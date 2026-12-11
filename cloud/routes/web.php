@@ -21,3 +21,6 @@ Route::get('descargar/{platform}/{version}', [DownloadController::class, 'file']
     ->where('version', '\d+\.\d+\.\d+')
     ->middleware('throttle:downloads')
     ->name('downloads.file');
+
+// Guia de arranque para el comercio (spec 010, RF-010-07).
+Route::view('guia', 'guide.index')->name('guide');
