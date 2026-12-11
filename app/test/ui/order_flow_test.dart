@@ -1,0 +1,202 @@
+import 'package:cartica_pos/src/data/api/menu_models.dart';
+import 'package:cartica_pos/src/data/api/models.dart';
+import 'package:cartica_pos/src/data/db/database.dart';
+import 'package:cartica_pos/src/data/secure/token_store.dart';
+import 'package:cartica_pos/src/features/events/event_recorder.dart';
+import 'package:cartica_pos/src/features/menu/menu_repository.dart';
+import 'package:cartica_pos/src/features/session/local_store.dart';
+import 'package:cartica_pos/src/features/session/providers.dart';
+import 'package:cartica_pos/src/ui/home_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers.dart';
+import 'shift_flow_test.dart' show settle;
+
+/// Vender sin internet de punta a punta (spec 003).
+void main() {
+  late AppDatabase db;
+
+  const info = RegisterInfo(
+    merchantName: 'Fritos',
+    registerName: 'Caja 1',
+    prefix: 'C1',
+  );
+  const owner = Staff(
+    id: '01JF0000000000000000000002',
+    name: 'Ana',
+    role: 'owner',
+    pinHash: '',
+  );
+  const empanada = Key('add-01JF0000000000000000000012');
+
+  setUp(() async {
+    db = memoryDatabase();
+    await LocalStore(db).saveBootstrap(
+      BootstrapDto.fromJson(bootstrapJson()),
+      now: DateTime.utc(2026),
+    );
+    await MenuRepository(
+      db,
+      EventRecorder(db),
+    ).apply(MenuDto.fromJson(contractExample('menu')));
+  });
+  tearDown(() => db.close());
+
+  Future<void> show(WidgetTester tester, Staff staff) async {
+    tester.view.physicalSize = const Size(1400, 2200);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+          httpClientProvider.overrideWithValue(
+            (FakeCloud()..offline = true).client,
+          ),
+        ],
+        child: MaterialApp(
+          home: HomeScreen(staff: staff, info: info),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> tap(WidgetTester tester, Key key) async {
+    await tester.tap(find.byKey(key));
+    await settle(tester);
+  }
+
+  Future<void> answer(WidgetTester tester, String text) async {
+    await tester.enterText(find.byKey(const Key('ask-text')), text);
+    await tap(tester, const Key('ask-ok'));
+  }
+
+  testWidgets('mesa: agrega, envia, anula un item, cobra y anula el cobro', (
+    tester,
+  ) async {
+    await show(tester, owner);
+    await tester.enterText(find.byKey(const Key('opening-cash')), '50000');
+    await tap(tester, const Key('open-shift'));
+
+    await tap(tester, const Key('new-order'));
+    await tester.tap(find.text('Mesa'));
+    await settle(tester);
+    await tap(tester, const Key('order-create'));
+    expect(find.byKey(const Key('order-error')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('table-label')), '4');
+    await tap(tester, const Key('order-create'));
+    expect(find.text('Mesa 4 · C1-0001'), findsOneWidget);
+
+    // Empanada con adicionales: dialogo con cantidad, salsa y nota.
+    await tap(tester, empanada);
+    await tap(tester, const Key('qty-plus'));
+    await tap(tester, const Key('qty-plus'));
+    await tap(tester, const Key('qty-minus'));
+    await tap(tester, const Key('option-01JF0000000000000000000014'));
+    await tester.enterText(find.byKey(const Key('item-note')), 'Doradas');
+    await tap(tester, const Key('item-add'));
+    expect(find.text('2 x Empanada'), findsOneWidget);
+    expect(find.text('Aji · Doradas'), findsOneWidget);
+    expect(find.text(r'Total $ 5.000'), findsOneWidget);
+
+    await tap(tester, const Key('order-send'));
+    expect(find.text('Enviado a cocina'), findsOneWidget);
+
+    await tap(tester, empanada);
+    await tap(tester, const Key('item-add'));
+    expect(find.text(r'Total $ 7.500'), findsOneWidget);
+
+    // Quitar lo que no ha salido no pide motivo; anular lo enviado si.
+    final lines = find.byIcon(Icons.close);
+    await tester.tap(lines.last);
+    await settle(tester);
+    expect(find.text(r'Total $ 5.000'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close).first);
+    await settle(tester);
+    await answer(tester, 'Se quemaron');
+    expect(find.text(r'Total $ 0'), findsOneWidget);
+
+    await tap(tester, empanada);
+    await tap(tester, const Key('item-add'));
+
+    // Descuento del dueno.
+    await tap(tester, const Key('order-discount'));
+    await answer(tester, '20');
+    await answer(tester, 'Cliente frecuente');
+    expect(find.text(r'Total $ 2.000'), findsOneWidget);
+
+    await tap(tester, const Key('order-pay'));
+    await tester.enterText(find.byKey(const Key('pay-cash')), '1000');
+    await settle(tester);
+    expect(find.text('Falta efectivo para cubrir el total.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('pay-cash')), '10000');
+    await settle(tester);
+    expect(
+      find.text(r'Efectivo de la venta $ 2.000 · Vueltas $ 8.000'),
+      findsOneWidget,
+    );
+    await tap(tester, const Key('pay-confirm'));
+    expect(find.text('No hay pedidos abiertos.'), findsOneWidget);
+
+    await tap(tester, const Key('paid-orders'));
+    expect(find.byKey(const Key('paid-C1-0001')), findsOneWidget);
+    await tap(tester, const Key('void-C1-0001'));
+    await answer(tester, 'Cliente se fue');
+    expect(find.text('Aun no hay pedidos cobrados.'), findsOneWidget);
+
+    final types = await tester.runAsync(
+      () async => [for (final e in await db.select(db.outbox).get()) e.type],
+    );
+    expect(
+      types,
+      containsAllInOrder([
+        'shift.opened',
+        'order.created',
+        'order.item_added',
+        'order.sent',
+        'order.item_removed',
+        'order.discount_applied',
+        'order.paid',
+        'order.voided',
+      ]),
+    );
+  });
+
+  testWidgets('domicilio y mesa abierta al cerrar el turno', (tester) async {
+    const cashier = Staff(id: 'S1', name: 'Ana', role: 'cashier', pinHash: '');
+    await show(tester, cashier);
+    await tester.enterText(find.byKey(const Key('opening-cash')), '0');
+    await tap(tester, const Key('open-shift'));
+
+    await tap(tester, const Key('new-order'));
+    await tester.tap(find.text('Domicilio'));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('customer-name')), 'Luz');
+    await tester.enterText(
+      find.byKey(const Key('customer-phone')),
+      '3001112233',
+    );
+    await tester.enterText(find.byKey(const Key('customer-address')), 'Cra 1');
+    await tester.enterText(find.byKey(const Key('delivery-fee')), '3.000');
+    await tap(tester, const Key('order-create'));
+    expect(find.text('Domicilio Luz · C1-0001'), findsOneWidget);
+    expect(find.byKey(const Key('order-discount')), findsNothing);
+    await tap(tester, empanada);
+    await tap(tester, const Key('item-add'));
+    expect(find.text(r'Domicilio: $ 3.000'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.textContaining(r'Domicilio Luz · $ 5.500'), findsOneWidget);
+
+    await tap(tester, const Key('close-shift'));
+    await tester.enterText(find.byKey(const Key('counted-cash')), '0');
+    await tap(tester, const Key('close-confirm'));
+    expect(find.textContaining('1 pedido abierto'), findsOneWidget);
+    await tap(tester, const Key('carry-over'));
+    await tap(tester, const Key('close-confirm'));
+    expect(find.text('Turno cerrado'), findsOneWidget);
+  });
+}

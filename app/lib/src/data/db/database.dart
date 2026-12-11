@@ -171,6 +171,72 @@ class CashMovements extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Pedido (spec 003). Su estado sale de sus eventos: abierto, cobrado o
+/// anulado.
+class Orders extends Table {
+  TextColumn get id => text()();
+  TextColumn get number => text()();
+  IntColumn get sequence => integer()();
+
+  /// Turno al que pertenece; null si se paso al siguiente turno y aun no
+  /// abre (RF-006-08).
+  TextColumn get shiftId => text().nullable()();
+  TextColumn get kind => text()();
+  TextColumn get tableLabel => text().nullable()();
+  TextColumn get customerName => text().nullable()();
+  TextColumn get customerPhone => text().nullable()();
+  TextColumn get customerAddress => text().nullable()();
+  IntColumn get deliveryFee => integer().withDefault(const Constant(0))();
+  IntColumn get discount => integer().withDefault(const Constant(0))();
+  TextColumn get discountReason => text().nullable()();
+  TextColumn get status => text()();
+  TextColumn get createdBy => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get paidAt => dateTime().nullable()();
+  TextColumn get voidReason => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Item del pedido con nombre y precio del momento (spec 003).
+class OrderItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get orderId => text()();
+
+  /// Tanda: cada envio a cocina es una comanda aparte (RF-003-05).
+  IntColumn get batch => integer()();
+  TextColumn get productId => text()();
+  TextColumn get name => text()();
+  IntColumn get unitPrice => integer()();
+  IntColumn get quantity => integer()();
+
+  /// Adicionales elegidos en JSON.
+  TextColumn get modifiers => text()();
+  TextColumn get note => text().nullable()();
+  TextColumn get stationId => text().nullable()();
+  DateTimeColumn get sentAt => dateTime().nullable()();
+  DateTimeColumn get removedAt => dateTime().nullable()();
+  TextColumn get removedReason => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Pago de un pedido. El efectivo se guarda ya sin vueltas (RF-006-07).
+class Payments extends Table {
+  TextColumn get id => text()();
+  TextColumn get orderId => text()();
+  TextColumn get shiftId => text()();
+  TextColumn get method => text()();
+  IntColumn get amount => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Merchants,
@@ -187,13 +253,16 @@ class CashMovements extends Table {
     SoldOutOverrides,
     Shifts,
     CashMovements,
+    Orders,
+    OrderItems,
+    Payments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -219,6 +288,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.createTable(shifts);
         await m.createTable(cashMovements);
+      }
+      if (from < 5) {
+        await m.createTable(orders);
+        await m.createTable(orderItems);
+        await m.createTable(payments);
       }
     },
     beforeOpen: (details) async {

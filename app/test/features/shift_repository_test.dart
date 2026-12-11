@@ -19,6 +19,9 @@ class FakeLedger implements SalesLedger {
 
   @override
   Future<int> openOrders(String shiftId) async => open;
+
+  @override
+  Future<void> onShiftOpened(String shiftId) async {}
 }
 
 const cashier = Staff(id: 'S1', name: 'Ana', role: 'cashier', pinHash: '');
@@ -184,5 +187,6 @@ void main() {
     const ledger = NoSales();
     expect(await ledger.salesByMethod('x'), isEmpty);
     expect(await ledger.openOrders('x'), 0);
+    await ledger.onShiftOpened('x');
   });
 }

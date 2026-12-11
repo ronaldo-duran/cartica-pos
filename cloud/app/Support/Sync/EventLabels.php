@@ -14,6 +14,14 @@ final class EventLabels
         'shift.opened' => 'Turno abierto',
         'cash.moved' => 'Movimiento de efectivo',
         'shift.closed' => 'Turno cerrado',
+        'order.created' => 'Pedido creado',
+        'order.item_added' => 'Item agregado',
+        'order.item_removed' => 'Item quitado',
+        'order.sent' => 'Enviado a cocina',
+        'order.discount_applied' => 'Descuento',
+        'order.paid' => 'Pedido cobrado',
+        'order.voided' => 'Pedido anulado',
+        'order.carried_over' => 'Pasado al siguiente turno',
     ];
 
     public static function for(?string $type): string
