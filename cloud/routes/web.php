@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/panel');
+
+// Documentos legales publicos que el dueno acepta al registrarse (RF-001-01).
+Route::get('legal/{document}', fn (string $document) => view('legal.page', [
+    'title' => LegalDocuments::title($document),
+    'body' => LegalDocuments::render($document),
+]))->whereIn('document', LegalDocuments::all())->name('legal.show');

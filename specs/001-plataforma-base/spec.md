@@ -1,6 +1,6 @@
 # 001 · Plataforma base
 
-- **Estado:** Borrador
+- **Estado:** Implementada (PR de la spec 001)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** constitucion 0.1.0, ADR 0001, 0002
@@ -71,7 +71,7 @@ que no pueda seguir usando mi comercio.
 | RF-001-01 | El dueno crea la cuenta con nombre del comercio, su nombre, correo, telefono y contrasena, y acepta de forma expresa terminos y politica de datos con su version. | HU-001-01 | Alta |
 | RF-001-02 | La cuenta queda activa solo cuando el dueno verifica su correo. | HU-001-01 | Alta |
 | RF-001-03 | El dueno entra al panel con correo y contrasena; hay recuperacion de contrasena por correo y limite de intentos. | HU-001-02 | Alta |
-| RF-001-04 | El comercio guarda nombre, NIT o cedula opcional, direccion, telefono, logo y zona horaria (por omision `America/Bogota`). | HU-001-01 | Media |
+| RF-001-04 | El comercio guarda nombre, NIT o cedula opcional, direccion, telefono y zona horaria (por omision `America/Bogota`). El logo se sube con las fotos de la carta (spec 002). | HU-001-01 | Media |
 | RF-001-05 | El dueno crea usuarios de caja con nombre, PIN de 4 a 6 digitos y rol: dueno, cajero o cocina. | HU-001-03 | Alta |
 | RF-001-06 | El PIN es unico dentro del comercio y nunca se muestra despues de crearlo; el dueno puede cambiarlo. | HU-001-03 | Alta |
 | RF-001-07 | El dueno registra una caja con nombre y prefijo de dos a tres caracteres unico en el comercio (`C1`, `BAR`). | HU-001-04 | Alta |
@@ -143,7 +143,21 @@ que no pueda seguir usando mi comercio.
 | PA-001-02 | ¿Una cuenta de Cartica y una del POS son la misma (un solo login) o separadas? | Ronaldo | Resuelta 2026-12-10: **separadas**. El POS tiene su propio inicio de sesion |
 | PA-001-03 | ¿El POS se cobra aparte o va incluido en un plan de Cartica? ¿Cuanto? | Ronaldo y Laura | Abierta (Ronaldo aun no lo define) |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- El logo del comercio pasa a la spec 002, que es donde se suben y
+  recodifican imagenes.
+- El token de la caja usa un middleware propio y no Sanctum (ADR 0008).
+- Reactivar a una persona exige un PIN nuevo: con solo hashes no se puede
+  saber si su PIN viejo lo tomo otra persona mientras estaba inactiva.
+- Los documentos legales tienen version y se guarda el SHA-256 del texto
+  aceptado. Siguen en borrador hasta la revision del abogado (spec 010).
+- La prueba de punta a punta (T-001-14) se hace en dos mitades: Pest para la
+  nube y una prueba de widgets en la app contra el contrato. Playwright no
+  entra todavia: el panel es Filament de fabrica y lo cubren las pruebas de
+  Livewire.
+
+## 11. Referencias
 
 - Constitucion, principios 4 y 7.
-- ADR 0001, 0002.
+- ADR 0001, 0002, 0008.

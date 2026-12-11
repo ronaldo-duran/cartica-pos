@@ -6,8 +6,8 @@ it('responde en la ruta de salud', function (): void {
     $this->get('/up')->assertOk();
 });
 
-it('responde en la raiz', function (): void {
-    $this->get('/')->assertOk();
+it('manda la raiz al panel', function (): void {
+    $this->get('/')->assertRedirect('/panel');
 });
 
 it('conecta con la base y corre las migraciones', function (): void {

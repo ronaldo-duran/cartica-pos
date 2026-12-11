@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "online.cartica" "\0"
-            VALUE "FileDescription", "cartica_pos" "\0"
+            VALUE "FileDescription", "Cartica POS" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "cartica_pos" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 online.cartica. All rights reserved." "\0"
             VALUE "OriginalFilename", "cartica_pos.exe" "\0"
-            VALUE "ProductName", "cartica_pos" "\0"
+            VALUE "ProductName", "Cartica POS" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

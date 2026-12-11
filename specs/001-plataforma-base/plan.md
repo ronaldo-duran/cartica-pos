@@ -1,7 +1,7 @@
 # 001 · Plan de implementacion
 
 - **Spec:** `./spec.md`
-- **Estado:** Borrador
+- **Estado:** Implementado
 - **Fecha:** 2026-12-10
 
 > El plan responde **como**. Si el como cambia el alcance, el costo o la
@@ -16,18 +16,20 @@ App de caja (Flutter) ── HTTPS ──┘   /api/v1/*
    └── SQLite local + almacenamiento seguro (token)
 ```
 
-- **Nube:** dominio en `app/Domain/<Contexto>` (modelos, acciones, enums),
-  HTTP en `app/Http/Api/V1` (controladores finos, Form Requests, recursos),
-  panel en `app/Filament`. Una accion por caso de uso (`LinkRegister`,
-  `CreateStaffMember`).
+- **Nube:** convencion de Laravel: modelos en `app/Models`, enums en
+  `app/Enums`, una accion por caso de uso en `app/Actions/<Contexto>`
+  (`LinkRegister`, `CreateStaffMember`), HTTP de la caja en
+  `app/Http/Api/V1` (controladores finos y finales, Form Requests) y panel en
+  `app/Filament`. Se descarto `app/Domain` para no pelear con los generadores
+  de Laravel y Filament.
 - **Aislamiento:** trait `BelongsToMerchant` con global scope
-  `MerchantScope` que lee el comercio del usuario autenticado o de la caja
-  autenticada. Prueba de arquitectura: todo modelo con `merchant_id` usa el
-  trait.
+  `MerchantScope` que lee el comercio de `App\Support\Tenancy\Tenant`: lo
+  fija la caja autenticada o lo deduce del dueno con sesion. Sin ninguno
+  (consola, semillas) no filtra. Prueba: todo modelo con `merchant_id` usa el
+  trait (`tests/Feature/TenancyTest.php`).
 - **Autenticacion:** el dueno con sesion web de Laravel (guard `web`). La caja
-  con token propio (guard `register`, tabla `registers`, token con hash
-  SHA-256 y prefijo legible `crt_`). Se evalua Sanctum en la tarea T-001-05;
-  si no encaja con "un token por caja", guard propio, con ADR.
+  con token propio y middleware `AuthenticateRegister` (ADR 0008): token
+  `crt_` mas 40 caracteres, en la base solo su SHA-256.
 - **App:** capas `lib/src/<feature>/{data,domain,ui}`. La interfaz nunca
   llama a la red: habla con repositorios que leen SQLite; un servicio de
   sincronizacion habla con la nube (prueba de arquitectura con
@@ -120,7 +122,9 @@ pruebas de contrato en la nube y en la app con los mismos ejemplos JSON.
 | --- | --- | --- |
 | Nube | `filament/filament` 5 | panel del dueno |
 | Nube | `owen-it/laravel-auditing` | auditoria |
-| App | `drift`, `sqlite3_flutter_libs` | SQLite tipado y migraciones |
+| App | `drift` (y `drift_dev`, `build_runner` en desarrollo) | SQLite tipado y migraciones. `sqlite3` 3 trae SQLite por sus hooks, asi que `sqlite3_flutter_libs` ya no hace falta |
+| App | `bcrypt` | verificar el PIN sin red contra el hash de PHP (`$2y$`) |
+| App | `path_provider`, `path` | ubicar la base de la caja |
 | App | `flutter_secure_storage` | token de la caja |
 | App | `http` | cliente de la API |
 | App | `flutter_riverpod` | estado e inyeccion de dependencias |
@@ -129,6 +133,6 @@ pruebas de contrato en la nube y en la app con los mismos ejemplos JSON.
 
 | Riesgo | Mitigacion |
 | --- | --- |
-| drift en Windows necesita la DLL de SQLite | `sqlite3_flutter_libs` la incluye; probado en el job de Windows |
+| drift en Windows necesita la DLL de SQLite | `sqlite3` 3 la trae por hooks; probado en el job de Windows |
 | Filament 5 en el contenedor de desarrollo | misma receta de composer que Cartica |
 | Reloj del dispositivo desfasado | `GET /ping` devuelve la hora del servidor y la app guarda el desfase |

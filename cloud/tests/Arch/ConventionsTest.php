@@ -47,3 +47,20 @@ it('declara strict_types', function (string $file): void {
 it('nunca abre la asignacion masiva con $guarded = []', function (string $file): void {
     expect(file_get_contents(CLOUD_ROOT.'/'.$file))->not->toMatch('/\$guarded\s*=\s*\[\s*\]/');
 })->with('codigo de la aplicacion');
+
+it('no usa SQL crudo fuera de app/Support/Database', function (string $file): void {
+    if (str_starts_with($file, 'app/Support/Database/')) {
+        expect(true)->toBeTrue();
+
+        return;
+    }
+
+    expect(file_get_contents(CLOUD_ROOT.'/'.$file))
+        ->not->toMatch('/DB::(raw|statement|select|unprepared)\(|->(whereRaw|selectRaw|orderByRaw|havingRaw)\(/');
+})->with('codigo de la aplicacion');
+
+// Se lee el archivo: laravel/pint tambien declara App\Actions y el preset
+// de Pest se confunde con sus clases.
+it('declara finales las acciones', function (string $file): void {
+    expect(file_get_contents(CLOUD_ROOT.'/'.$file))->toMatch('/^final (readonly )?class /m');
+})->with(fn (): array => php_files_in(['app/Actions']));

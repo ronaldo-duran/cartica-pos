@@ -1,0 +1,23 @@
+{
+  "token": "crt_EjemploNoRealEjemploNoRealEjemploNoReal",
+  "merchant": {
+    "id": "01JF0000000000000000000000",
+    "name": "Asadero de ejemplo",
+    "timezone": "America/Bogota"
+  },
+  "register": {
+    "id": "01JF0000000000000000000001",
+    "name": "Caja principal",
+    "prefix": "C1"
+  },
+  "staff": [
+    {
+      "id": "01JF0000000000000000000002",
+      "name": "Ana",
+      "role": "owner",
+      "pin_hash": "$2y$10$ejemploejemploejemploeuJ0Qn8xY1hJ7v6m5n4b3c2d1e0f9g8h",
+      "is_active": true
+    }
+  ],
+  "server_time": "2026-12-11T15:30:00Z"
+}

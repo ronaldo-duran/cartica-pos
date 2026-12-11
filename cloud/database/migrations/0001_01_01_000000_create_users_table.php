@@ -13,10 +13,22 @@ return new class extends Migration
      */
     public function up(): void
     {
+        Schema::create('merchants', function (Blueprint $table): void {
+            $table->ulid('id')->primary();
+            $table->string('name', 120);
+            $table->string('tax_id', 20)->nullable();
+            $table->string('address', 160)->nullable();
+            $table->string('phone', 20)->nullable();
+            $table->string('timezone', 64)->default('America/Bogota');
+            $table->timestamps();
+        });
+
         Schema::create('users', function (Blueprint $table): void {
-            $table->id();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('merchant_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('email')->unique();
+            $table->string('phone', 20)->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
@@ -31,7 +43,7 @@ return new class extends Migration
 
         Schema::create('sessions', function (Blueprint $table): void {
             $table->string('id')->primary();
-            $table->foreignId('user_id')->nullable()->index();
+            $table->foreignUlid('user_id')->nullable()->index();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
             $table->longText('payload');
@@ -45,6 +57,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('users');
+        Schema::dropIfExists('merchants');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
     }

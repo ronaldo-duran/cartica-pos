@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sincronizar con la nube. La venta no lo necesita (principio 1). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="cartica_pos"
+        android:label="Cartica POS"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

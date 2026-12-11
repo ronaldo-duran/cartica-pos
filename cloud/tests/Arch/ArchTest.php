@@ -17,4 +17,11 @@ arch('env() solo se usa en config')
 
 arch('los modelos extienden Eloquent')
     ->expect('App\Models')
-    ->toExtend('Illuminate\Database\Eloquent\Model');
+    ->classes()
+    ->toExtend('Illuminate\Database\Eloquent\Model')
+    ->ignoring(['App\Models\Concerns', 'App\Models\Scopes']);
+
+arch('los controladores de la API son finales y delgados')
+    ->expect('App\Http\Api\V1\Controllers')
+    ->toBeFinal()
+    ->not->toUse('Illuminate\Support\Facades\DB');
