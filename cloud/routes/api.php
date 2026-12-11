@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Api\V1\Controllers\BootstrapController;
+use App\Http\Api\V1\Controllers\EventsController;
 use App\Http\Api\V1\Controllers\LinkRegisterController;
 use App\Http\Api\V1\Controllers\MenuController;
 use App\Http\Api\V1\Controllers\PingController;
 use App\Http\Middleware\AuthenticateRegister;
+use App\Http\Middleware\EnsureSupportedApp;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,5 +23,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('bootstrap', BootstrapController::class)->name('bootstrap');
         Route::get('ping', PingController::class)->name('ping');
         Route::get('menu', MenuController::class)->name('menu');
+        Route::post('events', EventsController::class)
+            ->middleware(EnsureSupportedApp::class)
+            ->name('events');
     });
 });

@@ -73,3 +73,37 @@ Notas:
 - `sold_out_changed_at` puede ser `null` si nunca se marco agotado. La caja
   compara esa hora con sus propios cambios sin subir y gana el mas reciente
   (RF-002-09).
+
+### `POST /api/v1/events` (spec 004)
+
+Con token y con la cabecera `X-App-Version: x.y.z`. Entrada:
+`examples/events-request.json`; salida 200: `examples/events-response.json`.
+
+- Lotes de 1 a 100 eventos, en el orden en que pasaron. Mas de 100 o un lote
+  sin `sent_at` responde 422 y no guarda nada.
+- `sent_at` es la hora de la caja al mandar el lote. La nube calcula el
+  desfase del reloj de la caja con ella; si pasa de 10 minutos marca los
+  eventos para revision y corrige la hora al aplicarlos (RF-004-05).
+- Cada evento sale con un estado propio:
+  - `accepted`: guardado y aplicado.
+  - `duplicate`: ya estaba guardado; la caja lo da por enviado (RF-004-04).
+  - `rejected`: no se guardo; `error` dice por que. La caja lo deja en
+    cuarentena y sigue con los demas (RF-004-06).
+- Errores de un evento: `invalid_envelope: <campos>`, `unsupported_schema`,
+  `unknown_type`, `unknown_staff`, `invalid_payload: <campos>`,
+  `id_conflict` (el ULID ya existe en otra caja).
+- Version de la app menor a la minima, o sin cabecera: 426 con
+  `examples/error-app-outdated.json`. La caja conserva lo pendiente y pide
+  actualizar (RF-004-09).
+
+## Eventos, esquema 1
+
+Todo evento lleva `id` (ULID de la caja), `type`, `schema_version`,
+`occurred_at` (hora de la caja, ISO 8601 en UTC), `staff_id` (quien estaba
+en la caja, o `null`) y `payload`.
+
+| Tipo | `payload` | Efecto en la nube | Spec |
+| --- | --- | --- | --- |
+| `product.availability_changed` | `product_id`, `is_sold_out` | Gana el cambio mas reciente contra `sold_out_changed_at` | 002 |
+
+Cada spec que agrega un tipo lo suma a esta tabla.

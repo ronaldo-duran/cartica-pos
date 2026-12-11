@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Tenancy;
 
+use App\Models\Merchant;
 use App\Models\Register;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,19 @@ final class Tenant
         $user = Auth::guard('web')->user();
 
         return $user instanceof User ? $user->merchant_id : null;
+    }
+
+    /**
+     * Zona horaria en la que el comercio ve las horas. En la base todo va en
+     * UTC.
+     */
+    public function timezone(): string
+    {
+        $merchantId = $this->merchantId();
+
+        $timezone = $merchantId === null ? null : Merchant::query()->whereKey($merchantId)->value('timezone');
+
+        return is_string($timezone) ? $timezone : config()->string('pos.default_timezone');
     }
 
     public function register(): ?Register

@@ -1,6 +1,6 @@
 # 004 · Sincronizacion entre la caja y la nube
 
-- **Estado:** Borrador
+- **Estado:** Implementada (RNF-004-02 y RNF-004-03 sin prueba de carga todavia)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 001, ADR 0002
@@ -108,8 +108,30 @@ sincronizar, para no perder ventas si el equipo se dana.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-004-01 | ¿Cuanto tiempo se guardan los eventos en la nube? Se propone indefinido mientras el comercio este activo; la DIAN pide conservar soportes contables varios anos. | Ronaldo, con contador | Abierta |
+| PA-004-01 | ¿Cuanto tiempo se guardan los eventos en la nube? Se propone indefinido mientras el comercio este activo; la DIAN pide conservar soportes contables varios anos. | Ronaldo, con contador | Resuelta 2026-12-11 (recomendado): indefinido mientras el comercio este activo. Que pasa al cancelar la cuenta se define en la spec 010 con el contador |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- **RF-004-05.** Comparar la hora del evento con la de recepcion marcaria
+  todo lo vendido sin internet. Lo que se compara es el reloj de la caja
+  contra el de la nube **al subir el lote**: la caja manda `sent_at` y la
+  nube guarda el desfase en cada evento. Si pasa de 10 minutos, el evento
+  queda para revision y la hora se corrige al aplicarlo.
+- **RF-004-06.** El lote no se rechaza entero: cada evento vuelve con su
+  estado (`accepted`, `duplicate` o `rejected`). Un lote mal formado (sin
+  `sent_at`, vacio o con mas de 100) si responde 422 y no guarda nada.
+- **RF-004-09.** La version viaja en la cabecera `X-App-Version`. Sin ella,
+  o menor a la minima, la nube responde 426 `app_outdated`.
+- **RF-004-03.** Ademas de la vuelta de cada minuto, la caja sube en cuanto
+  guarda un evento, para cumplir los 10 segundos con conexion.
+- Lo enviado se borra de la caja a los 30 dias; lo pendiente y lo rechazado
+  nunca se borran solos.
+- Un error de la nube al subir no frena la carta ni las personas: se
+  reintenta la subida en la siguiente vuelta.
+- RNF-004-02 y RNF-004-03 (30 dias sin internet y 50 lotes por segundo)
+  quedan sin prueba de carga: se miden en el VPS con la spec 010. La prueba
+  de cortes de red (RNF-004-01) si esta automatizada.
+
+## 11. Referencias
 
 - ADR 0002.

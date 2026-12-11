@@ -99,4 +99,57 @@ void main() {
       ),
     );
   });
+
+  test('sube eventos y lee el resultado del contrato', () async {
+    cloud.on('/api/v1/events', 200, contractExample('events-response'));
+    final api = ApiClient(
+      baseUrl: 'https://nube.test',
+      httpClient: cloud.client,
+      appVersion: '0.3.0',
+    );
+
+    final result = await api.uploadEvents(
+      'crt_t',
+      sentAt: DateTime.utc(2026, 12, 11, 15, 30),
+      events: [
+        OutgoingEvent(
+          id: '01A',
+          type: 'x',
+          schemaVersion: 1,
+          occurredAt: DateTime.utc(2026, 12, 11, 15),
+          staffId: null,
+          payload: const {'a': 1},
+        ),
+      ],
+    );
+
+    expect(result.results.map((r) => r.status), [
+      EventStatus.accepted,
+      EventStatus.duplicate,
+      EventStatus.rejected,
+    ]);
+    expect(result.results.last.error, startsWith('invalid_payload'));
+    expect(result.serverTime, DateTime.utc(2026, 12, 11, 15, 30, 6));
+    final request = cloud.requests.single;
+    expect(request.headers['X-App-Version'], '0.3.0');
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    expect(body['sent_at'], '2026-12-11T15:30:00.000Z');
+  });
+
+  test('avisa que la app esta desactualizada (RF-004-09)', () async {
+    cloud.on('/api/v1/events', 426, contractExample('error-app-outdated'));
+
+    await expectLater(
+      api.uploadEvents('crt_t', sentAt: DateTime.utc(2026), events: const []),
+      throwsA(
+        isA<ApiAppOutdated>().having((e) => e.minVersion, 'min', '0.2.0'),
+      ),
+    );
+
+    cloud.on('/api/v1/events', 426, <String, Object?>{});
+    await expectLater(
+      api.uploadEvents('crt_t', sentAt: DateTime.utc(2026), events: const []),
+      throwsA(isA<ApiAppOutdated>().having((e) => e.minVersion, 'min', '')),
+    );
+  });
 }

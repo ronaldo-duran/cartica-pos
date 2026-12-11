@@ -37,3 +37,12 @@ class ApiServerError extends ApiException {
 
   final int statusCode;
 }
+
+/// La nube ya no acepta esta version de la app (RF-004-09). Lo pendiente se
+/// queda en la caja hasta actualizar.
+class ApiAppOutdated extends ApiException {
+  const ApiAppOutdated(this.minVersion)
+    : super('Actualiza la app para seguir sincronizando.');
+
+  final String minVersion;
+}

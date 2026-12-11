@@ -46,6 +46,26 @@ class RegisterResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    /**
+     * Cuantas cajas llevan mas de un dia sin sincronizar (RF-004-08).
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $count = Register::query()->stale()->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'danger';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Cajas que llevan mas de un dia sin sincronizar';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -83,6 +103,13 @@ class RegisterResource extends Resource
                     ->badge(),
                 TextColumn::make('device_name')->label('Equipo')->placeholder('—'),
                 TextColumn::make('last_seen_at')->label('Ultima conexion')->since()->placeholder('Nunca'),
+                TextColumn::make('last_synced_at')
+                    ->label('Ultima sincronizacion')
+                    ->since()
+                    ->placeholder('Nunca')
+                    ->color(fn (Register $record): ?string => $record->isStale() ? 'danger' : null)
+                    ->icon(fn (Register $record): ?Heroicon => $record->isStale() ? Heroicon::OutlinedExclamationTriangle : null)
+                    ->tooltip(fn (Register $record): ?string => $record->isStale() ? 'Lleva mas de un dia sin sincronizar. Revisa que tenga internet.' : null),
             ])
             ->defaultSort('name')
             ->recordActions([

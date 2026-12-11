@@ -70,3 +70,39 @@ it('no expone el hash del token ni el del PIN en la serializacion normal', funct
     expect($register->toArray())->not->toHaveKey('token_hash')
         ->and($member->toArray())->not->toHaveKey('pin_hash');
 });
+
+it('la subida de eventos exige token y respeta la revocacion', function (): void {
+    $token = 'crt_'.str_repeat('v', 40);
+    Register::factory()->linkedWith($token)->revoked()->create();
+    $body = ['sent_at' => now()->toIso8601ZuluString(), 'events' => [['id' => 'x']]];
+
+    $this->postJson('/api/v1/events', $body, ['X-App-Version' => '0.1.0'])->assertUnauthorized();
+    $this->withToken($token)->postJson('/api/v1/events', $body, ['X-App-Version' => '0.1.0'])
+        ->assertUnauthorized()
+        ->assertExactJson(['error' => 'register_revoked']);
+});
+
+it('una caja no puede subir eventos a nombre de otra caja ni otro comercio', function (): void {
+    $token = 'crt_'.str_repeat('w', 40);
+    $mine = Register::factory()->linkedWith($token)->create();
+    $foreign = Register::factory()->create();
+
+    $this->withToken($token)->postJson('/api/v1/events', [
+        'sent_at' => now()->toIso8601ZuluString(),
+        'events' => [[
+            'id' => (string) Illuminate\Support\Str::ulid(),
+            'type' => 'product.availability_changed',
+            'schema_version' => 1,
+            'occurred_at' => now()->toIso8601ZuluString(),
+            'staff_id' => null,
+            'register_id' => $foreign->id,
+            'merchant_id' => $foreign->merchant_id,
+            'payload' => ['product_id' => '01M9H5X0000000000000000010', 'is_sold_out' => true],
+        ]],
+    ], ['X-App-Version' => '0.1.0'])->assertOk();
+
+    $event = App\Models\RegisterEvent::query()->withoutGlobalScopes()->sole();
+
+    expect($event->register_id)->toBe($mine->id)
+        ->and($event->merchant_id)->toBe($mine->merchant_id);
+});

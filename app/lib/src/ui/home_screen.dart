@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/session/local_store.dart';
 import '../features/session/session_controller.dart';
 import 'menu_screen.dart';
+import 'sync_status_bar.dart';
 
 /// Inicio de la caja con una persona adentro. La venta llega con la spec 003.
 class HomeScreen extends ConsumerWidget {
@@ -26,6 +27,7 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
+      bottomNavigationBar: const SafeArea(child: SyncStatusBar()),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

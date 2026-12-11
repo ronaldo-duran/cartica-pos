@@ -944,6 +944,17 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _rejectedReasonMeta = const VerificationMeta(
+    'rejectedReason',
+  );
+  @override
+  late final GeneratedColumn<String> rejectedReason = GeneratedColumn<String>(
+    'rejected_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     ulid,
@@ -953,6 +964,7 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
     createdAt,
     sentAt,
     staffId,
+    rejectedReason,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1021,6 +1033,15 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
         staffId.isAcceptableOrUnknown(data['staff_id']!, _staffIdMeta),
       );
     }
+    if (data.containsKey('rejected_reason')) {
+      context.handle(
+        _rejectedReasonMeta,
+        rejectedReason.isAcceptableOrUnknown(
+          data['rejected_reason']!,
+          _rejectedReasonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1058,6 +1079,10 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
         DriftSqlType.string,
         data['${effectivePrefix}staff_id'],
       ),
+      rejectedReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rejected_reason'],
+      ),
     );
   }
 
@@ -1077,6 +1102,10 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
 
   /// Quien lo hizo (desde la version 2 del esquema).
   final String? staffId;
+
+  /// Si la nube lo rechazo, por que. Queda en cuarentena y no se reintenta
+  /// (RF-004-06; desde la version 3 del esquema).
+  final String? rejectedReason;
   const OutboxData({
     required this.ulid,
     required this.type,
@@ -1085,6 +1114,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     required this.createdAt,
     this.sentAt,
     this.staffId,
+    this.rejectedReason,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1099,6 +1129,9 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     }
     if (!nullToAbsent || staffId != null) {
       map['staff_id'] = Variable<String>(staffId);
+    }
+    if (!nullToAbsent || rejectedReason != null) {
+      map['rejected_reason'] = Variable<String>(rejectedReason);
     }
     return map;
   }
@@ -1116,6 +1149,9 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       staffId: staffId == null && nullToAbsent
           ? const Value.absent()
           : Value(staffId),
+      rejectedReason: rejectedReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rejectedReason),
     );
   }
 
@@ -1132,6 +1168,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       sentAt: serializer.fromJson<DateTime?>(json['sentAt']),
       staffId: serializer.fromJson<String?>(json['staffId']),
+      rejectedReason: serializer.fromJson<String?>(json['rejectedReason']),
     );
   }
   @override
@@ -1145,6 +1182,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'sentAt': serializer.toJson<DateTime?>(sentAt),
       'staffId': serializer.toJson<String?>(staffId),
+      'rejectedReason': serializer.toJson<String?>(rejectedReason),
     };
   }
 
@@ -1156,6 +1194,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     DateTime? createdAt,
     Value<DateTime?> sentAt = const Value.absent(),
     Value<String?> staffId = const Value.absent(),
+    Value<String?> rejectedReason = const Value.absent(),
   }) => OutboxData(
     ulid: ulid ?? this.ulid,
     type: type ?? this.type,
@@ -1164,6 +1203,9 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     createdAt: createdAt ?? this.createdAt,
     sentAt: sentAt.present ? sentAt.value : this.sentAt,
     staffId: staffId.present ? staffId.value : this.staffId,
+    rejectedReason: rejectedReason.present
+        ? rejectedReason.value
+        : this.rejectedReason,
   );
   OutboxData copyWithCompanion(OutboxCompanion data) {
     return OutboxData(
@@ -1176,6 +1218,9 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       sentAt: data.sentAt.present ? data.sentAt.value : this.sentAt,
       staffId: data.staffId.present ? data.staffId.value : this.staffId,
+      rejectedReason: data.rejectedReason.present
+          ? data.rejectedReason.value
+          : this.rejectedReason,
     );
   }
 
@@ -1188,7 +1233,8 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
           ..write('payload: $payload, ')
           ..write('createdAt: $createdAt, ')
           ..write('sentAt: $sentAt, ')
-          ..write('staffId: $staffId')
+          ..write('staffId: $staffId, ')
+          ..write('rejectedReason: $rejectedReason')
           ..write(')'))
         .toString();
   }
@@ -1202,6 +1248,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     createdAt,
     sentAt,
     staffId,
+    rejectedReason,
   );
   @override
   bool operator ==(Object other) =>
@@ -1213,7 +1260,8 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
           other.payload == this.payload &&
           other.createdAt == this.createdAt &&
           other.sentAt == this.sentAt &&
-          other.staffId == this.staffId);
+          other.staffId == this.staffId &&
+          other.rejectedReason == this.rejectedReason);
 }
 
 class OutboxCompanion extends UpdateCompanion<OutboxData> {
@@ -1224,6 +1272,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> sentAt;
   final Value<String?> staffId;
+  final Value<String?> rejectedReason;
   final Value<int> rowid;
   const OutboxCompanion({
     this.ulid = const Value.absent(),
@@ -1233,6 +1282,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     this.createdAt = const Value.absent(),
     this.sentAt = const Value.absent(),
     this.staffId = const Value.absent(),
+    this.rejectedReason = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OutboxCompanion.insert({
@@ -1243,6 +1293,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     required DateTime createdAt,
     this.sentAt = const Value.absent(),
     this.staffId = const Value.absent(),
+    this.rejectedReason = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : ulid = Value(ulid),
        type = Value(type),
@@ -1257,6 +1308,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? sentAt,
     Expression<String>? staffId,
+    Expression<String>? rejectedReason,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1267,6 +1319,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
       if (createdAt != null) 'created_at': createdAt,
       if (sentAt != null) 'sent_at': sentAt,
       if (staffId != null) 'staff_id': staffId,
+      if (rejectedReason != null) 'rejected_reason': rejectedReason,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1279,6 +1332,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? sentAt,
     Value<String?>? staffId,
+    Value<String?>? rejectedReason,
     Value<int>? rowid,
   }) {
     return OutboxCompanion(
@@ -1289,6 +1343,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
       createdAt: createdAt ?? this.createdAt,
       sentAt: sentAt ?? this.sentAt,
       staffId: staffId ?? this.staffId,
+      rejectedReason: rejectedReason ?? this.rejectedReason,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1317,6 +1372,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     if (staffId.present) {
       map['staff_id'] = Variable<String>(staffId.value);
     }
+    if (rejectedReason.present) {
+      map['rejected_reason'] = Variable<String>(rejectedReason.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1333,6 +1391,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
           ..write('createdAt: $createdAt, ')
           ..write('sentAt: $sentAt, ')
           ..write('staffId: $staffId, ')
+          ..write('rejectedReason: $rejectedReason, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4372,6 +4431,7 @@ typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   required DateTime createdAt,
   Value<DateTime?> sentAt,
   Value<String?> staffId,
+  Value<String?> rejectedReason,
   Value<int> rowid,
 });
 typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
@@ -4382,6 +4442,7 @@ typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime?> sentAt,
   Value<String?> staffId,
+  Value<String?> rejectedReason,
   Value<int> rowid,
 });
 
@@ -4426,6 +4487,11 @@ class $$OutboxTableFilterComposer
 
   ColumnFilters<String> get staffId => $composableBuilder(
     column: $table.staffId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rejectedReason => $composableBuilder(
+    column: $table.rejectedReason,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4473,6 +4539,11 @@ class $$OutboxTableOrderingComposer
     column: $table.staffId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get rejectedReason => $composableBuilder(
+    column: $table.rejectedReason,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OutboxTableAnnotationComposer
@@ -4506,6 +4577,11 @@ class $$OutboxTableAnnotationComposer
 
   GeneratedColumn<String> get staffId =>
       $composableBuilder(column: $table.staffId, builder: (column) => column);
+
+  GeneratedColumn<String> get rejectedReason => $composableBuilder(
+    column: $table.rejectedReason,
+    builder: (column) => column,
+  );
 }
 
 class $$OutboxTableTableManager
@@ -4543,6 +4619,7 @@ class $$OutboxTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> sentAt = const Value.absent(),
                 Value<String?> staffId = const Value.absent(),
+                Value<String?> rejectedReason = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OutboxCompanion(
                 ulid: ulid,
@@ -4552,6 +4629,7 @@ class $$OutboxTableTableManager
                 createdAt: createdAt,
                 sentAt: sentAt,
                 staffId: staffId,
+                rejectedReason: rejectedReason,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4563,6 +4641,7 @@ class $$OutboxTableTableManager
                 required DateTime createdAt,
                 Value<DateTime?> sentAt = const Value.absent(),
                 Value<String?> staffId = const Value.absent(),
+                Value<String?> rejectedReason = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OutboxCompanion.insert(
                 ulid: ulid,
@@ -4572,6 +4651,7 @@ class $$OutboxTableTableManager
                 createdAt: createdAt,
                 sentAt: sentAt,
                 staffId: staffId,
+                rejectedReason: rejectedReason,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
