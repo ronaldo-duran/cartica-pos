@@ -16,6 +16,7 @@ decidirse en silencio.**
 | [0008](0008-token-de-caja-propio.md) | Token de caja con middleware propio, sin Sanctum | aceptada |
 | [0009](0009-firma-y-publicacion-de-la-app.md) | Firma y publicacion de la app sin tienda | aceptada |
 | [0010](0010-vps-copias-y-vigilancia.md) | VPS, copias cifradas y vigilancia de la nube | aceptada |
+| [0011](0011-caja-principal-en-la-red-local.md) | Caja principal en la red local | aceptada |
 
 ## Formato
 
