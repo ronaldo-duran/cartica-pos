@@ -6,7 +6,10 @@ namespace App\Support\Sync\Handlers;
 
 use App\Enums\PaymentMethod;
 use App\Models\RegisterEvent;
+use App\Models\User;
+use App\Notifications\ShiftClosedSummary;
 use App\Support\Sync\EventHandler;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * `shift.closed`: lo contado al cerrar (RF-006-06, RF-006-09). La nube
@@ -47,5 +50,9 @@ final class ShiftClosed implements EventHandler
         $shift->closed_at = $event->correctedOccurredAt();
         $shift->counted = $counted;
         $shift->save();
+
+        // Resumen al dueno por correo cuando confirme la transaccion (RF-007-07).
+        $owners = User::query()->where('merchant_id', $shift->merchant_id)->whereNotNull('email_verified_at')->get();
+        Notification::send($owners, ShiftClosedSummary::for($shift));
     }
 }

@@ -3,6 +3,7 @@ import 'package:cartica_pos/src/data/secure/token_store.dart';
 import 'package:cartica_pos/src/features/session/local_store.dart';
 import 'package:cartica_pos/src/features/session/providers.dart';
 import 'package:cartica_pos/src/ui/home_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,6 +91,29 @@ void main() {
     expect(find.text('Turno cerrado'), findsOneWidget);
     final diff = tester.widget<Text>(find.byKey(const Key('difference-cash')));
     expect(diff.data, r'-$ 1.000');
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    await tester.ensureVisible(find.byKey(const Key('close-copy')));
+    await tester.tap(find.byKey(const Key('close-copy')));
+    await settle(tester);
+    expect(copied, startsWith('Cierre de '));
+    expect(copied, contains(r'Efectivo: esperado $ 40.000'));
+    expect(copied, contains(r'diferencia -$ 1.000'));
+    expect(
+      copied,
+      contains('Transferencia: esperado \$ 0, contado \$ 0, cuadra'),
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('close-done')));
     await tester.tap(find.byKey(const Key('close-done')));
     await settle(tester);
     expect(find.textContaining('No hay turno abierto'), findsOneWidget);

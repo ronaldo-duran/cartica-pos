@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/ulid.dart';
 import '../../data/db/database.dart';
+import '../../money/cop.dart';
 import '../../money/payment_method.dart';
 import '../events/event_recorder.dart';
 import '../session/local_store.dart';
@@ -95,6 +96,26 @@ class ShiftClosing {
 
   int difference(PaymentMethod method) =>
       (counted[method] ?? 0) - summary.expected(method);
+
+  /// Resumen corto para mandarlo por WhatsApp al dueno (PA-007-01).
+  String asText(String register, DateTime closedAt) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final buffer = StringBuffer()
+      ..writeln(
+        'Cierre de $register ${two(closedAt.day)}/${two(closedAt.month)} '
+        '${two(closedAt.hour)}:${two(closedAt.minute)}',
+      )
+      ..writeln('Ventas: ${formatCop(summary.totalSales)}');
+    for (final m in PaymentMethod.values) {
+      final diff = difference(m);
+      buffer.writeln(
+        '${m.label}: esperado ${formatCop(summary.expected(m))}, '
+        'contado ${formatCop(counted[m] ?? 0)}'
+        '${diff == 0 ? ', cuadra' : ', diferencia ${formatCop(diff)}'}',
+      );
+    }
+    return buffer.toString().trimRight();
+  }
 }
 
 class ShiftException implements Exception {
