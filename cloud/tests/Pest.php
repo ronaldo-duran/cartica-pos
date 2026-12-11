@@ -67,3 +67,16 @@ function push_events(string $token, array $events): Illuminate\Testing\TestRespo
         'events' => $events,
     ], ['X-App-Version' => '0.1.0']);
 }
+
+/**
+ * Bytes de una foto PNG de prueba.
+ */
+function test_photo(int $width = 40, int $height = 30): string
+{
+    $image = imagecreatetruecolor($width, $height);
+    imagefill($image, 0, 0, (int) imagecolorallocate($image, 200, 60, 20));
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
+}

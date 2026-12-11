@@ -6,6 +6,8 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToMerchant;
 use App\Models\Concerns\BumpsMenuVersion;
+use App\Support\Cartica\CarticaPublisher;
+use App\Support\Photos\PhotoStore;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_active
  * @property bool $is_sold_out
  * @property Carbon|null $sold_out_changed_at
+ * @property string|null $photo_path
  * @property-read Category $category
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ModifierGroup> $modifierGroups
  */
@@ -57,6 +60,7 @@ class Product extends Model
         'position',
         'is_active',
         'is_sold_out',
+        'photo_path',
     ];
 
     /**
@@ -81,6 +85,25 @@ class Product extends Model
             if ($product->isDirty('is_sold_out') && ! $product->isDirty('sold_out_changed_at')) {
                 $product->sold_out_changed_at = Carbon::now();
             }
+        });
+
+        // El agotado sale al instante hacia Cartica, venga de la caja o del
+        // panel (RF-008-04).
+        static::saved(static function (Product $product): void {
+            if ($product->wasChanged('is_sold_out')) {
+                CarticaPublisher::availabilityChanged($product);
+            }
+        });
+
+        // La foto vieja no se queda ocupando disco.
+        static::updated(static function (Product $product): void {
+            if ($product->wasChanged('photo_path')) {
+                $old = $product->getOriginal('photo_path');
+                PhotoStore::delete(is_string($old) ? $old : null);
+            }
+        });
+        static::deleted(static function (Product $product): void {
+            PhotoStore::delete($product->photo_path);
         });
     }
 

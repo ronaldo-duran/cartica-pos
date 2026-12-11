@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Menu\MenuVersion;
+use App\Support\Photos\PhotoStore;
 use Database\Factories\MerchantFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,6 +27,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property string|null $phone
  * @property string $timezone
  * @property int $menu_version
+ * @property string|null $logo_path
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  */
@@ -46,7 +49,21 @@ class Merchant extends Model implements AuditableContract
         'address',
         'phone',
         'timezone',
+        'logo_path',
     ];
+
+    protected static function booted(): void
+    {
+        // El logo viaja a Cartica con la carta (PA-002-01): sube la version
+        // para que salga.
+        static::updated(static function (Merchant $merchant): void {
+            if ($merchant->wasChanged('logo_path')) {
+                $old = $merchant->getOriginal('logo_path');
+                PhotoStore::delete(is_string($old) ? $old : null);
+                MenuVersion::bump($merchant->id);
+            }
+        });
+    }
 
     /**
      * @return HasMany<User, $this>

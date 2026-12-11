@@ -6,8 +6,10 @@ namespace App\Filament\Resources\Merchants;
 
 use App\Filament\Resources\Merchants\Pages\EditMerchant;
 use App\Models\Merchant;
+use App\Support\Photos\PhotoStore;
 use App\Support\Tenancy\Tenant;
 use BackedEnum;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -15,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Datos del comercio (RF-001-04). Una sola pagina: editar el propio.
@@ -69,6 +72,15 @@ class MerchantResource extends Resource
                 ->options(['America/Bogota' => 'Colombia (America/Bogota)'])
                 ->required()
                 ->native(false),
+            FileUpload::make('logo_path')
+                ->label('Logo')
+                ->helperText('Viaja a Cartica con la carta si estas conectado. JPG, PNG o WebP de hasta 5 MB.')
+                ->image()
+                ->disk(PhotoStore::DISK)
+                ->visibility('public')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                ->maxSize(5120)
+                ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => PhotoStore::store($file, 'logos', 'logo_path')),
         ]);
     }
 

@@ -1,0 +1,37 @@
+{
+  "version": 7,
+  "logo_url": "https://pos.example/storage/logos/01jf0000000000000000000009.webp",
+  "categories": [
+    {
+      "external_id": "01JF0000000000000000000001",
+      "name": "Pizzas",
+      "position": 0,
+      "products": [
+        {
+          "external_id": "01JF0000000000000000000002",
+          "name": "Pizza hawaiana",
+          "description": null,
+          "price": 32000,
+          "position": 0,
+          "is_sold_out": false,
+          "modifier_groups": [
+            {
+              "external_id": "01JF0000000000000000000003",
+              "name": "Extras",
+              "min_choices": 0,
+              "max_choices": 2,
+              "options": [
+                {
+                  "external_id": "01JF0000000000000000000004",
+                  "name": "Queso extra",
+                  "price": 3000
+                }
+              ]
+            }
+          ],
+          "photo_url": "https://pos.example/storage/photos/01jf0000000000000000000008.webp"
+        }
+      ]
+    }
+  ]
+}

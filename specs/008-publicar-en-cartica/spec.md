@@ -1,6 +1,6 @@
 # 008 · Publicar la carta en Cartica
 
-- **Estado:** Borrador
+- **Estado:** Implementada en el POS (falta la API del lado de Cartica)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 002, ADR 0004; del lado de Cartica, una spec nueva en
@@ -13,7 +13,8 @@
 
 Cartica es el plus del POS. Un comercio que usa los dos edita la carta una
 sola vez, en el POS, y la nube del POS la publica en Cartica: productos,
-precios, adicionales y agotados. La app de la caja nunca habla con Cartica.
+precios, adicionales, fotos, logo y agotados. La app de la caja nunca habla
+con Cartica.
 
 ## 2. Objetivos
 
@@ -28,6 +29,7 @@ precios, adicionales y agotados. La app de la caja nunca habla con Cartica.
 - Pedidos de la carta de Cartica entrando a la caja (spec 013).
 - Editar en Cartica lo que maneja el POS.
 - Perfil, horario, colores, redes, QR, televisor y vitrina: siguen en Cartica.
+  El logo y las fotos de producto si viajan desde el POS (PA-002-01).
 
 ## 3. Historias de usuario
 
@@ -98,10 +100,43 @@ Cartica vuelva a ser editable alla.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-008-01 | ¿Las fotos de producto viajan del POS a Cartica? Ligada a PA-002-01. | Ronaldo | Abierta |
-| PA-008-02 | ¿El POS incluye Cartica en su precio o el comercio paga los dos? Ligada a PA-001-03. | Ronaldo y Laura | Abierta |
+| PA-008-01 | ¿Las fotos de producto viajan del POS a Cartica? Ligada a PA-002-01. | Ronaldo | Resuelta 2026-12-11 (recomendado, igual que PA-002-01): si. Se suben en el panel del POS, se recodifican a WebP y viajan como direccion publica; al importar, el POS trae las fotos de Cartica |
+| PA-008-02 | ¿El POS incluye Cartica en su precio o el comercio paga los dos? Ligada a PA-001-03. | Ronaldo y Laura | Abierta, ligada a PA-001-03. Recomendacion: Cartica Basico incluido en el precio del POS. No cambia el codigo: el POS respeta el tope de productos que Cartica informe |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- Contrato en `docs/contracts/cartica-v1.md`: `GET merchant`, `GET menu`,
+  `PUT menu`, `PUT products/{external_id}/availability` y `DELETE link`, bajo
+  `/api/pos/v1/` y con el token del comercio. Cartica todavia no lo tiene:
+  falta su spec y su implementacion en `cartica-online` (RNF-008-03). Hasta
+  entonces la pagina "Cartica" del panel funciona, pero conectar falla con
+  "Falta configurar la direccion de Cartica" o con el error que devuelva.
+- Primera publicacion (RF-008-02): conectar no publica. El dueno elige "Traer
+  la carta de Cartica" (si el POS no tiene productos) o "Publicar mi carta en
+  Cartica" (con confirmacion, porque reemplaza la de alla). Desde ese momento
+  todo cambio sale solo.
+- Un cambio de carta espera 10 segundos antes de publicar, para juntar varios
+  cambios seguidos en una sola publicacion; uno por comercio a la vez. Si la
+  version ya se publico, no se manda otra vez.
+- Agotado (RF-008-04): sale aparte y al instante, venga de la caja (evento de
+  sincronizacion) o del panel. Como tambien sube la version de la carta, la
+  carta completa lo confirma 10 segundos despues.
+- Reintentos (RF-008-06): carta hasta 10 intentos con espera de 10 s a 1 h;
+  agotado hasta 6 intentos. Un 401 (token revocado) o 422 (carta rechazada)
+  no se reintenta y queda a la vista en el panel con el mensaje.
+- El tope del plan (RF-008-08) lo informa Cartica en `GET merchant`; el panel
+  lista los productos que quedan por fuera en el orden de la carta.
+- Desconectar (RF-008-07) borra la conexion aunque Cartica no conteste, y
+  entonces avisa que hay que liberar la carta desde el panel de Cartica.
+- Fotos y logo (PA-002-01, PA-008-01): campo "Foto" en el producto y "Logo"
+  en el comercio. Se validan por contenido (JPG, PNG o WebP, hasta 5 MB y 40
+  megapixeles), se recodifican siempre a WebP de maximo 1200 px con nombre
+  aleatorio en el disco publico y la foto vieja se borra. Cambiar el logo sube
+  la version de la carta para que salga.
+- El servidor necesita `CARTICA_API_URL` y `php artisan storage:link`.
+
+## 11. Referencias
 
 - ADR 0004. Constitucion, principio 8.
 - Spec pendiente en `cartica-online`: API de integracion con el POS.
+- `docs/contracts/cartica-v1.md`.

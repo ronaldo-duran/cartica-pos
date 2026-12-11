@@ -9,10 +9,12 @@ use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Product;
+use App\Support\Photos\PhotoStore;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -25,6 +27,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use UnitEnum;
 
 /**
@@ -69,6 +72,16 @@ class ProductResource extends Resource
                 ->relationship('station', 'name')
                 ->native(false),
             Textarea::make('description')->label('Descripcion corta')->maxLength(280)->columnSpanFull(),
+            FileUpload::make('photo_path')
+                ->label('Foto')
+                ->helperText('Se muestra en Cartica. La caja no la usa. JPG, PNG o WebP de hasta 5 MB.')
+                ->image()
+                ->disk(PhotoStore::DISK)
+                ->visibility('public')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                ->maxSize(5120)
+                ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => PhotoStore::store($file, 'photos', 'photo_path'))
+                ->columnSpanFull(),
             Select::make('modifierGroups')
                 ->label('Adicionales')
                 ->relationship('modifierGroups', 'name')

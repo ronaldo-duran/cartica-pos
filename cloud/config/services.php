@@ -37,4 +37,12 @@ return [
         ],
     ],
 
+    /*
+     * API de integracion de Cartica (spec 008, docs/contracts/cartica-v1.md).
+     */
+    'cartica' => [
+        'url' => env('CARTICA_API_URL', ''),
+        'timeout' => 10,
+    ],
+
 ];

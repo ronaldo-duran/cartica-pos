@@ -25,3 +25,16 @@ arch('los controladores de la API son finales y delgados')
     ->expect('App\Http\Api\V1\Controllers')
     ->toBeFinal()
     ->not->toUse('Illuminate\Support\Facades\DB');
+
+arch('la publicacion en Cartica va en cola, nunca dentro de una peticion (RNF-008-02)')
+    ->expect('App\Support\Cartica\CarticaClient')
+    ->toOnlyBeUsedIn([
+        'App\Jobs',
+        'App\Support\Cartica',
+        // Conectar, traer la carta y desconectar esperan la respuesta a proposito.
+        'App\Filament\Pages\Cartica',
+    ]);
+
+arch('los trabajos de Cartica no corren en la peticion')
+    ->expect(['App\Jobs\PublishMenuToCartica', 'App\Jobs\PublishAvailabilityToCartica'])
+    ->toImplement('Illuminate\Contracts\Queue\ShouldQueue');
