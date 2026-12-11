@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Sync;
 
+use App\Support\Sync\Handlers\CashMoved;
 use App\Support\Sync\Handlers\ProductAvailabilityChanged;
+use App\Support\Sync\Handlers\ShiftClosed;
+use App\Support\Sync\Handlers\ShiftOpened;
 use Illuminate\Contracts\Container\Container;
 
 /**
@@ -17,6 +20,9 @@ final readonly class EventHandlers
      */
     private const array HANDLERS = [
         'product.availability_changed' => ProductAvailabilityChanged::class,
+        'shift.opened' => ShiftOpened::class,
+        'cash.moved' => CashMoved::class,
+        'shift.closed' => ShiftClosed::class,
     ];
 
     public function __construct(private Container $container) {}

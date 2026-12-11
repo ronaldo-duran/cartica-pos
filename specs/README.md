@@ -32,7 +32,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [003-pedido-y-cobro](./003-pedido-y-cobro/spec.md) | Mesas, mostrador, domicilio, pagos mixtos y numeracion por caja | 1 | Borrador |
 | [004-sincronizacion](./004-sincronizacion/spec.md) | Eventos con ULID, bandeja de salida e idempotencia | 1 | Implementada |
 | [005-impresion](./005-impresion/spec.md) | Comanda por estacion y ticket en impresoras termicas | 1 | Borrador |
-| [006-turnos-y-cierre-de-caja](./006-turnos-y-cierre-de-caja/spec.md) | Apertura, movimientos de efectivo, anulaciones y cuadre | 1 | Borrador |
+| [006-turnos-y-cierre-de-caja](./006-turnos-y-cierre-de-caja/spec.md) | Apertura, movimientos de efectivo, anulaciones y cuadre | 1 | Implementada en parte |
 | [007-reportes-del-dueno](./007-reportes-del-dueno/spec.md) | Ventas, productos, control y resumen al cierre | 1 | Borrador |
 | [008-publicar-en-cartica](./008-publicar-en-cartica/spec.md) | Carta y agotados publicados en Cartica | 1 | Borrador |
 | [009-instalacion-y-actualizacion](./009-instalacion-y-actualizacion/spec.md) | APK, instalador de Windows y aviso de version | 1 | Borrador |
