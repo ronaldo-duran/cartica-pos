@@ -14,6 +14,7 @@ decidirse en silencio.**
 | [0006](0006-instalacion-sin-tienda.md) | La app se instala sin tienda mientras haya pocos comercios | propuesta |
 | [0007](0007-monorepo.md) | Un solo repositorio con la nube y la app en carpetas separadas | aceptada |
 | [0008](0008-token-de-caja-propio.md) | Token de caja con middleware propio, sin Sanctum | aceptada |
+| [0009](0009-firma-y-publicacion-de-la-app.md) | Firma y publicacion de la app sin tienda | aceptada |
 
 ## Formato
 

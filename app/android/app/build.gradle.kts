@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -29,11 +31,39 @@ android {
         versionName = flutter.versionName
     }
 
+    // La llave de firma nunca entra al repositorio (ADR 0003, ADR 0009). En
+    // local va en android/key.properties; en la integracion continua, en
+    // variables de entorno que llenan los secretos de GitHub. Sin llave, el
+    // APK sale con la de depuracion y no sirve para actualizar cajas reales.
+    val keyProperties = Properties().apply {
+        val file = rootProject.file("key.properties")
+        if (file.exists()) {
+            file.inputStream().use { load(it) }
+        }
+    }
+    fun signing(name: String, env: String): String? =
+        keyProperties.getProperty(name) ?: System.getenv(env)
+
+    val storeFilePath = signing("storeFile", "CARTICA_POS_KEYSTORE")
+
+    signingConfigs {
+        if (storeFilePath != null) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = signing("storePassword", "CARTICA_POS_KEYSTORE_PASSWORD")
+                keyAlias = signing("keyAlias", "CARTICA_POS_KEY_ALIAS")
+                keyPassword = signing("keyPassword", "CARTICA_POS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (storeFilePath != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
@@ -46,4 +76,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // FileProvider para entregar el APK nuevo al instalador del sistema.
+    implementation("androidx.core:core:1.13.1")
 }

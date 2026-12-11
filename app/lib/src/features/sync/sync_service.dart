@@ -3,6 +3,7 @@ import '../../data/api/api_errors.dart';
 import '../linking/link_service.dart';
 import '../menu/menu_sync.dart';
 import '../session/local_store.dart';
+import '../updates/update_service.dart';
 import 'outbox_uploader.dart';
 
 /// Como termino una vuelta de sincronizacion.
@@ -21,6 +22,7 @@ class SyncService {
     required this.store,
     this.clock = systemClock,
     this.fullEvery = const Duration(minutes: 1),
+    this.updates,
   });
 
   final OutboxUploader uploader;
@@ -28,6 +30,9 @@ class SyncService {
   final MenuSync menu;
   final LocalStore store;
   final Clock clock;
+
+  /// Revisa versiones nuevas cada 6 horas (spec 009).
+  final UpdateService? updates;
 
   /// Cada cuanto se pide tambien bootstrap y carta.
   final Duration fullEvery;
@@ -55,6 +60,11 @@ class SyncService {
         }
         await menu.sync();
         _lastFull = now;
+        try {
+          await updates?.checkIfDue();
+        } on ApiException {
+          // Revisar versiones nunca frena la sincronizacion.
+        }
       }
       if (!uploaded) {
         return SyncOutcome.error;
@@ -64,6 +74,12 @@ class SyncService {
     } on ApiOffline {
       return SyncOutcome.offline;
     } on ApiAppOutdated {
+      // La nube ya no acepta esta version: se trae de una la nueva.
+      try {
+        await updates?.checkIfDue(force: true);
+      } on ApiException {
+        // Sin red o sin nube: queda el aviso de version vieja.
+      }
       return SyncOutcome.outdated;
     } on ApiRegisterRevoked {
       await store.setLinkState(LinkState.revoked);

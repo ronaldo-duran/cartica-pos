@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cartica_pos/src/data/api/api_client.dart';
 import 'package:cartica_pos/src/data/db/database.dart';
 import 'package:cartica_pos/src/data/secure/token_store.dart';
@@ -8,6 +10,7 @@ import 'package:cartica_pos/src/features/menu/menu_sync.dart';
 import 'package:cartica_pos/src/features/session/local_store.dart';
 import 'package:cartica_pos/src/features/sync/outbox_uploader.dart';
 import 'package:cartica_pos/src/features/sync/sync_service.dart';
+import 'package:cartica_pos/src/features/updates/update_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
@@ -18,6 +21,7 @@ void main() {
   late LocalStore store;
   late SyncService service;
   late EventRecorder recorder;
+  late UpdateService updates;
   var now = DateTime.utc(2026, 12, 11, 15);
 
   setUp(() async {
@@ -31,7 +35,17 @@ void main() {
       httpClient: cloud.client,
     );
     recorder = EventRecorder(db, clock: () => now);
+    updates = UpdateService(
+      api: api,
+      tokens: tokens,
+      db: db,
+      current: '0.1.0',
+      client: cloud.client,
+      downloads: () async => Directory.systemTemp,
+      clock: () => now,
+    );
     service = SyncService(
+      updates: updates,
       uploader: OutboxUploader(
         api: api,
         tokens: tokens,
@@ -152,5 +166,29 @@ void main() {
     cloud.on('/api/v1/menu', 500, <String, Object?>{});
 
     expect(await service.run(), SyncOutcome.error);
+  });
+
+  test('revisa versiones con la sincronizacion completa (spec 009)', () async {
+    // Sin la ruta en la nube la sincronizacion sigue bien.
+    expect(await service.run(), SyncOutcome.ok);
+    expect(calls('/api/v1/app-version'), 1);
+    expect((await updates.status()).available, isFalse);
+
+    cloud.on('/api/v1/app-version', 200, {
+      'platform': 'android',
+      'min_version': '0.2.0',
+      'latest': null,
+    });
+    await recorder.record(type: 'x', payload: const {});
+    cloud.on('/api/v1/events', 426, {
+      'error': 'app_outdated',
+      'min_app_version': '0.2.0',
+    });
+    expect(await service.run(), SyncOutcome.outdated);
+    expect(calls('/api/v1/app-version'), 2);
+    expect((await updates.status()).mandatory, isTrue);
+
+    cloud.offline = true;
+    expect(await service.run(), SyncOutcome.offline);
   });
 }

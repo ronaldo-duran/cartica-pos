@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Api\V1\Controllers;
 
+use App\Models\AppRelease;
+use App\Support\Tenancy\Tenant;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -12,11 +14,11 @@ use Illuminate\Http\JsonResponse;
  */
 final class PingController
 {
-    public function __invoke(): JsonResponse
+    public function __invoke(Tenant $tenant): JsonResponse
     {
         return new JsonResponse([
             'server_time' => now()->toIso8601ZuluString(),
-            'min_app_version' => config()->string('pos.min_app_version'),
+            'min_app_version' => AppRelease::minimumFor($tenant->register()?->platform),
         ]);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\AppRelease;
+use App\Support\Tenancy\Tenant;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ final class EnsureSupportedApp
     public function handle(Request $request, Closure $next): Response
     {
         $version = $request->header(self::HEADER);
-        $minimum = config()->string('pos.min_app_version');
+        $minimum = AppRelease::minimumFor(app(Tenant::class)->register()?->platform);
 
         if (! is_string($version) || preg_match('/^\d+\.\d+\.\d+$/', $version) !== 1 || version_compare($version, $minimum, '<')) {
             return new JsonResponse(['error' => 'app_outdated', 'min_app_version' => $minimum], 426);

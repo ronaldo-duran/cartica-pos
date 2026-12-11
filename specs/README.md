@@ -35,7 +35,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [006-turnos-y-cierre-de-caja](./006-turnos-y-cierre-de-caja/spec.md) | Apertura, movimientos de efectivo, anulaciones y cuadre | 1 | Implementada |
 | [007-reportes-del-dueno](./007-reportes-del-dueno/spec.md) | Ventas, productos, control y resumen al cierre | 1 | Implementada |
 | [008-publicar-en-cartica](./008-publicar-en-cartica/spec.md) | Carta y agotados publicados en Cartica | 1 | Borrador |
-| [009-instalacion-y-actualizacion](./009-instalacion-y-actualizacion/spec.md) | APK, instalador de Windows y aviso de version | 1 | Borrador |
+| [009-instalacion-y-actualizacion](./009-instalacion-y-actualizacion/spec.md) | APK, instalador de Windows y aviso de version | 1 | Implementada |
 | [010-puesta-en-produccion](./010-puesta-en-produccion/spec.md) | Repositorio privado, VPS, copias, vigilancia y textos legales | 1 | Borrador |
 | [011-caja-principal-y-pantallas-de-cocina](./011-caja-principal-y-pantallas-de-cocina/spec.md) | Varias pantallas coordinadas sin internet | 2 | Idea |
 | [012-meseros-con-celular](./012-meseros-con-celular/spec.md) | Pedido desde la mesa | 2 | Idea |

@@ -110,3 +110,55 @@ class PingDto {
   final DateTime serverTime;
   final String minAppVersion;
 }
+
+/// Version publicada de la app (spec 009).
+class ReleaseDto {
+  const ReleaseDto({
+    required this.version,
+    required this.minVersion,
+    required this.url,
+    required this.sha256,
+    required this.size,
+    this.notes,
+  });
+
+  factory ReleaseDto.fromJson(Map<String, Object?> json) => ReleaseDto(
+    version: json['version']! as String,
+    minVersion: json['min_version']! as String,
+    url: json['url']! as String,
+    sha256: json['sha256']! as String,
+    size: json['size']! as int,
+    notes: json['notes'] as String?,
+  );
+
+  final String version;
+  final String minVersion;
+  final String url;
+  final String sha256;
+  final int size;
+  final String? notes;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'min_version': minVersion,
+    'url': url,
+    'sha256': sha256,
+    'size': size,
+    'notes': notes,
+  };
+}
+
+/// Respuesta de `GET /api/v1/app-version` (RF-009-03).
+class AppVersionDto {
+  const AppVersionDto({required this.minVersion, this.latest});
+
+  factory AppVersionDto.fromJson(Map<String, Object?> json) => AppVersionDto(
+    minVersion: json['min_version']! as String,
+    latest: json['latest'] == null
+        ? null
+        : ReleaseDto.fromJson(json['latest']! as Map<String, Object?>),
+  );
+
+  final String minVersion;
+  final ReleaseDto? latest;
+}

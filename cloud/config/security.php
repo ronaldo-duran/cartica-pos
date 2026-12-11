@@ -27,6 +27,8 @@ return [
     'rate_limits' => [
         'register_link' => 5,
         'register_api' => 240,
+        // Descargas de la app por IP (spec 009).
+        'downloads' => 10,
     ],
 
 ];

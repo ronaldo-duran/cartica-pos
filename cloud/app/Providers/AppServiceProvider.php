@@ -53,5 +53,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config()->integer('security.rate_limits.register_api'))
                 ->by('register|'.($register !== null ? $register->id : $request->ip()));
         });
+
+        RateLimiter::for('downloads', fn (Request $request): Limit => Limit::perMinute(
+            config()->integer('security.rate_limits.downloads'),
+        )->by('downloads|'.$request->ip()));
     }
 }

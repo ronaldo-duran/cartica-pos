@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\DownloadController;
 use App\Support\Legal\LegalDocuments;
 use Illuminate\Support\Facades\Route;
 
@@ -12,3 +13,11 @@ Route::get('legal/{document}', fn (string $document) => view('legal.page', [
     'title' => LegalDocuments::title($document),
     'body' => LegalDocuments::render($document),
 ]))->whereIn('document', LegalDocuments::all())->name('legal.show');
+
+// Descarga de la app sin tienda (spec 009).
+Route::get('descargar', [DownloadController::class, 'index'])->name('downloads.index');
+Route::get('descargar/{platform}/{version}', [DownloadController::class, 'file'])
+    ->whereIn('platform', ['android', 'windows'])
+    ->where('version', '\d+\.\d+\.\d+')
+    ->middleware('throttle:downloads')
+    ->name('downloads.file');
