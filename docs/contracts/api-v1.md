@@ -108,5 +108,16 @@ en la caja, o `null`) y `payload`.
 | `shift.opened` | `shift_id`, `opening_cash` | Crea el turno; rechaza `shift_exists` o `shift_already_open` | 006 |
 | `cash.moved` | `shift_id`, `movement_id`, `direction` (`in` o `out`), `amount`, `reason` | Guarda el movimiento; rechaza `unknown_shift` o `shift_closed` | 006 |
 | `shift.closed` | `shift_id`, `counted` (por medio: `cash`, `transfer`, `card`), `expected` | Guarda lo contado; lo esperado lo recalcula la nube | 006 |
+| `order.created` | `order_id`, `number`, `sequence`, `shift_id`, `kind` (`table`, `counter`, `takeout`, `delivery`), `table_label`, `customer` (`name`, `phone`, `address`), `delivery_fee` | Crea el pedido; rechaza `order_exists`, `sequence_taken`, `unknown_shift` | 003 |
+| `order.item_added` | `order_id`, `item_id`, `batch`, `product_id`, `name`, `unit_price`, `quantity`, `modifiers` (`option_id`, `name`, `price`), `note`, `station_id` | Agrega el item; la nube recalcula el valor de la linea | 003 |
+| `order.item_removed` | `order_id`, `item_id`, `was_sent`, `reason` (obligatorio si `was_sent`) | Marca el item quitado o anulado | 003, 006 |
+| `order.sent` | `order_id`, `batch`, `item_ids` | Marca la tanda como enviada a cocina | 003, 005 |
+| `order.discount_applied` | `order_id`, `kind` (`amount` o `percent`), `value`, `amount`, `reason` | Solo el dueno; rechaza `not_allowed` | 003 |
+| `order.paid` | `order_id`, `shift_id`, `total`, `payments` (`method`, `amount`), `cash_tendered`, `change` | Los pagos deben sumar el total (`payment_mismatch`); el efectivo va sin vueltas | 003 |
+| `order.voided` | `order_id`, `was_paid`, `reason` | Un cobrado solo lo anula el dueno; los pagos dejan de sumar | 003, 006 |
+| `order.carried_over` | `order_id`, `from_shift_id` | El pedido queda sin turno; el siguiente `shift.opened` de la caja lo adopta | 006 |
+
+Todos los eventos de pedido responden `unknown_order` si el pedido no es de
+esa caja y `order_not_open` si ya se cobro o anulo.
 
 Cada spec que agrega un tipo lo suma a esta tabla.

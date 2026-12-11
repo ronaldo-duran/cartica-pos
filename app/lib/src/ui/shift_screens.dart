@@ -6,6 +6,7 @@ import '../features/session/providers.dart';
 import '../features/shift/shift_repository.dart';
 import '../money/cop.dart';
 import '../money/payment_method.dart';
+import 'order_screens.dart';
 import 'sync_status_bar.dart';
 
 final currentShiftProvider = FutureProvider.autoDispose<OpenShift?>(
@@ -100,11 +101,39 @@ class _ShiftPanelState extends ConsumerState<ShiftPanel> {
             key: const Key('shift-open'),
           ),
           const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const Key('new-order'),
+            icon: const Icon(Icons.add_shopping_cart),
+            label: const Text('Nuevo pedido'),
+            style: FilledButton.styleFrom(minimumSize: const Size(200, 56)),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => NewOrderScreen(staff: widget.staff),
+                ),
+              );
+              ref.invalidate(openOrdersProvider);
+            },
+          ),
+          const SizedBox(height: 12),
+          OpenOrdersList(staff: widget.staff),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
+              OutlinedButton.icon(
+                key: const Key('paid-orders'),
+                icon: const Icon(Icons.receipt),
+                label: const Text('Cobrados'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PaidOrdersScreen(staff: widget.staff, shiftId: open.id),
+                  ),
+                ),
+              ),
               OutlinedButton.icon(
                 key: const Key('cash-move'),
                 icon: const Icon(Icons.swap_vert),
@@ -326,8 +355,23 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
         _error = null;
       });
     } on ShiftException catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        _error = e.message;
+        _canCarry = e.message.contains('pedido');
+      });
     }
+  }
+
+  var _canCarry = false;
+
+  Future<void> _carry() async {
+    await ref
+        .read(orderRepositoryProvider)
+        .carryOver(staff: widget.staff, shiftId: widget.shiftId);
+    setState(() {
+      _canCarry = false;
+      _error = null;
+    });
   }
 
   @override
@@ -369,6 +413,12 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
+                    ),
+                  if (_canCarry)
+                    TextButton(
+                      key: const Key('carry-over'),
+                      onPressed: _carry,
+                      child: const Text('Pasar los pedidos al siguiente turno'),
                     ),
                   const SizedBox(height: 12),
                   FilledButton(

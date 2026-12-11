@@ -1,6 +1,6 @@
 # 006 · Turnos, anulaciones y cierre de caja
 
-- **Estado:** Implementada en parte (anulaciones y mesas abiertas llegan con la spec 003)
+- **Estado:** Implementada (anulaciones y mesas abiertas con la spec 003)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 001, 004, ADR 0002

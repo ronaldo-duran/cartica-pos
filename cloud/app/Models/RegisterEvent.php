@@ -81,6 +81,26 @@ class RegisterEvent extends Model
     }
 
     /**
+     * Valor entero del payload ya validado por su manejador.
+     */
+    public function int(string $key): int
+    {
+        $value = $this->payload[$key] ?? null;
+
+        return is_int($value) ? $value : (is_numeric($value) ? (int) $value : 0);
+    }
+
+    /**
+     * Texto opcional del payload ya validado por su manejador.
+     */
+    public function text(string $key): ?string
+    {
+        $value = $this->payload[$key] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
      * Hora del hecho corregida con el desfase del reloj de la caja.
      */
     public function correctedOccurredAt(): Carbon

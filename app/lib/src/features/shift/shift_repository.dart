@@ -44,6 +44,9 @@ abstract interface class SalesLedger {
 
   /// Pedidos abiertos (mesas sin cobrar) del turno (RF-006-08).
   Future<int> openOrders(String shiftId);
+
+  /// Al abrir un turno: adopta los pedidos que se pasaron del anterior.
+  Future<void> onShiftOpened(String shiftId);
 }
 
 class NoSales implements SalesLedger {
@@ -54,6 +57,9 @@ class NoSales implements SalesLedger {
 
   @override
   Future<int> openOrders(String shiftId) async => 0;
+
+  @override
+  Future<void> onShiftOpened(String shiftId) async {}
 }
 
 /// Cuadre del turno calculado desde los hechos, nunca desde un total
@@ -161,6 +167,7 @@ class ShiftRepository {
         staffId: staff.id,
         payload: {'shift_id': id, 'opening_cash': openingCash},
       );
+      await sales.onShiftOpened(id);
       return OpenShift(
         id: id,
         openedBy: staff.id,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Sync\Handlers;
 
+use App\Enums\OrderStatus;
+use App\Models\Order;
 use App\Models\RegisterEvent;
 use App\Models\Shift;
 use App\Support\Sync\EventHandler;
@@ -34,7 +36,7 @@ final class ShiftOpened implements EventHandler
             throw new RejectEvent('shift_already_open');
         }
 
-        Shift::query()->create([
+        $shift = Shift::query()->create([
             'id' => $shiftId,
             'merchant_id' => $event->merchant_id,
             'register_id' => $event->register_id,
@@ -42,5 +44,13 @@ final class ShiftOpened implements EventHandler
             'opened_at' => $event->correctedOccurredAt(),
             'opening_cash' => $event->payload['opening_cash'],
         ]);
+
+        // Adopta los pedidos que se pasaron del turno anterior (RF-006-08),
+        // igual que la caja.
+        Order::query()
+            ->where('register_id', $event->register_id)
+            ->where('status', OrderStatus::Open->value)
+            ->whereNull('shift_id')
+            ->update(['shift_id' => $shift->id]);
     }
 }

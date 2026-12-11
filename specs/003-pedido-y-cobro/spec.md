@@ -1,6 +1,6 @@
 # 003 · Pedido y cobro en la caja
 
-- **Estado:** Borrador
+- **Estado:** Implementada (RNF-003-01 sin medir en un equipo real)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 001, 002, 006 (caja abierta), ADR 0002
@@ -121,10 +121,25 @@ para que el domiciliario sepa a donde ir.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-003-01 | ¿Propina o servicio voluntario en la fase 1? ¿Con que porcentaje sugerido? | Ronaldo, con el piloto | Abierta |
-| PA-003-02 | ¿Que roles pueden aplicar descuentos? Se propone solo dueno. | Ronaldo | Abierta |
-| PA-003-03 | ¿El piloto maneja mesas, o solo mostrador y domicilio? | Ronaldo, con el piloto | Abierta |
+| PA-003-01 | ¿Propina o servicio voluntario en la fase 1? ¿Con que porcentaje sugerido? | Ronaldo, con el piloto | Resuelta 2026-12-11 (recomendado): sin propina en la fase 1; se agrega si el piloto la pide |
+| PA-003-02 | ¿Que roles pueden aplicar descuentos? Se propone solo dueno. | Ronaldo | Resuelta 2026-12-11 (recomendado): solo el dueno. La nube lo revisa otra vez |
+| PA-003-03 | ¿El piloto maneja mesas, o solo mostrador y domicilio? | Ronaldo, con el piloto | Resuelta 2026-12-11 por Ronaldo: si, maneja mesas |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- Cobrar envia a cocina lo que falte, para que un pedido de mostrador no
+  necesite dos toques.
+- Una mesa no puede tener dos pedidos abiertos a la vez.
+- El descuento se guarda en pesos al aplicarlo. La pantalla lo pide en
+  porcentaje; el modelo y el evento aceptan tambien un valor en pesos.
+- La pantalla del pedido muestra la carta y la cuenta lado a lado desde
+  700 px de ancho (PC y tablet) y una sobre otra en el celular. Los botones
+  de producto miden 96 x 56.
+- Las anulaciones de la spec 006 (RF-006-04, RF-006-05, CA-006-02) y pasar
+  mesas al siguiente turno (RF-006-08) se construyen aqui.
+- RNF-003-01 (menos de 100 ms en un Android de gama baja) queda por medir en
+  el equipo del piloto.
+
+## 11. Referencias
 
 - ADR 0002, principios 1 y 2 de la constitucion.
