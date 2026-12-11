@@ -1,0 +1,21 @@
+# Caddy saca y renueva el certificado HTTPS solo (spec 010, RF-010-02).
+# Cambia el dominio por el real (PA-010-01).
+pos.example.com {
+	root * /srv/cartica-pos/current/cloud/public
+	encode zstd gzip
+	php_fastcgi unix//run/php/php8.3-fpm.sock
+	file_server
+
+	# Nada de archivos ocultos ni de PHP fuera de index.php.
+	@hidden path /.*
+	respond @hidden 404
+	@php_uploads path /storage/*.php
+	respond @php_uploads 404
+
+	log {
+		output file /var/log/caddy/cartica-pos.log {
+			roll_size 20mb
+			roll_keep 10
+		}
+	}
+}

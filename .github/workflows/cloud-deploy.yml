@@ -1,0 +1,72 @@
+name: Despliegue de la nube
+
+# Una etiqueta cloud-vX.Y.Z despliega la nube en el VPS (spec 010,
+# RF-010-02). Solo Ronaldo crea etiquetas. No corre si el repositorio sigue
+# publico (CA-010-02) ni si DEPLOY_ENABLED no es "true".
+#
+# Variables del repositorio: DEPLOY_ENABLED, DEPLOY_HOST, DEPLOY_USER.
+# Secretos: CARTICA_POS_DEPLOY_SSH_KEY (llave privada solo para desplegar) y
+# CARTICA_POS_DEPLOY_KNOWN_HOSTS (linea de ssh-keyscan del VPS).
+
+on:
+  push:
+    tags: ['cloud-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar en el VPS
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: El repositorio debe ser privado
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::El repositorio es publico. Pasalo a privado antes de desplegar (ADR 0003, CA-010-02)."
+          exit 1
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      - name: Dependencias de produccion
+        working-directory: cloud
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
+
+      - name: Empaquetar
+        run: tar --exclude='cloud/storage' --exclude='cloud/tests' --exclude='cloud/.env' -czf "$RUNNER_TEMP/release.tgz" cloud deploy
+
+      - name: Copiar y activar
+        env:
+          SSH_KEY: ${{ secrets.CARTICA_POS_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CARTICA_POS_DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          USER_NAME: ${{ vars.DEPLOY_USER }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          target="/srv/cartica-pos/releases/$TAG"
+          ssh -i ~/.ssh/deploy "$USER_NAME@$HOST" "mkdir -p '$target'"
+          scp -i ~/.ssh/deploy "$RUNNER_TEMP/release.tgz" "$USER_NAME@$HOST:$target/release.tgz"
+          ssh -i ~/.ssh/deploy "$USER_NAME@$HOST" "cd '$target' && tar -xzf release.tgz && rm release.tgz && bash deploy/release.sh '$target'"
+          rm -f ~/.ssh/deploy
+
+      - name: La nube responde
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 "https://$HOST/up"

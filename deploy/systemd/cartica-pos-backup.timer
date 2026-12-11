@@ -1,0 +1,10 @@
+[Unit]
+Description=Cartica POS, copia diaria a las 3:30 de Colombia
+
+[Timer]
+OnCalendar=*-*-* 08:30:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
