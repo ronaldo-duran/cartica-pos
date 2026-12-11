@@ -1,6 +1,8 @@
 /// Carta de `GET /api/v1/menu` (docs/contracts/api-v1.md, spec 002).
 library;
 
+import 'floor_models.dart';
+
 class MenuDto {
   const MenuDto({
     required this.version,
@@ -9,6 +11,7 @@ class MenuDto {
     this.categories = const [],
     this.products = const [],
     this.modifierGroups = const [],
+    this.floor = const [],
   });
 
   factory MenuDto.fromJson(Map<String, Object?> json) {
@@ -36,6 +39,7 @@ class MenuDto {
       modifierGroups: list('modifier_groups')
           .map(ModifierGroupDto.fromJson)
           .toList(),
+      floor: list('floor').map(FloorArea.fromJson).toList(),
     );
   }
 
@@ -45,6 +49,9 @@ class MenuDto {
   final List<CategoryDto> categories;
   final List<ProductDto> products;
   final List<ModifierGroupDto> modifierGroups;
+
+  /// Plano del restaurante (spec 017). Vacio si el comercio no lo dibujo.
+  final List<FloorArea> floor;
 }
 
 class StationDto {

@@ -9,6 +9,7 @@ use App\Models\ModifierGroup;
 use App\Models\ModifierOption;
 use App\Models\Product;
 use App\Models\Station;
+use App\Support\Floor\FloorLayout;
 use App\Support\Menu\MenuVersion;
 
 /**
@@ -93,6 +94,8 @@ final class MenuSnapshot
                         ->all(),
                 ])
                 ->all(),
+            // Plano del restaurante (spec 017). Vacio si el comercio no lo armo.
+            'floor' => FloorLayout::export($merchantId, onlyActive: true)['areas'],
         ];
     }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/api/floor_models.dart';
 import '../features/menu/menu_repository.dart';
 import '../features/orders/order_math.dart';
 import '../features/orders/order_repository.dart';
@@ -9,6 +10,7 @@ import '../features/printing/print_service.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../money/cop.dart';
+import 'floor_plan.dart';
 import 'menu_screen.dart';
 import 'print_feedback.dart';
 import 'sync_status_bar.dart';
@@ -110,16 +112,21 @@ Future<void> openOrder(
 
 /// Tipo de pedido y datos del domicilio (RF-003-01, RF-003-08).
 class NewOrderScreen extends ConsumerStatefulWidget {
-  const NewOrderScreen({required this.staff, super.key});
+  const NewOrderScreen({
+    required this.staff,
+    this.initialKind = OrderKind.counter,
+    super.key,
+  });
 
   final Staff staff;
+  final OrderKind initialKind;
 
   @override
   ConsumerState<NewOrderScreen> createState() => _NewOrderState();
 }
 
 class _NewOrderState extends ConsumerState<NewOrderScreen> {
-  var _kind = OrderKind.counter;
+  late var _kind = widget.initialKind;
   final _table = TextEditingController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -133,6 +140,21 @@ class _NewOrderState extends ConsumerState<NewOrderScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// Tocar una mesa del plano: la libre se abre, la ocupada se sigue
+  /// (RF-017-05).
+  Future<void> _fromPlan(FloorTable table, OrderView? order) async {
+    if (order == null) {
+      _table.text = table.name;
+      await _create();
+      return;
+    }
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderScreen(staff: widget.staff, orderId: order.id),
+      ),
+    );
   }
 
   Future<void> _create() async {
@@ -184,12 +206,14 @@ class _NewOrderState extends ConsumerState<NewOrderScreen> {
             onSelectionChanged: (s) => setState(() => _kind = s.first),
           ),
           const SizedBox(height: 12),
-          if (_kind == OrderKind.table)
+          if (_kind == OrderKind.table) ...[
+            _TablePlan(onTable: _fromPlan),
             TextField(
               key: const Key('table-label'),
               controller: _table,
               decoration: const InputDecoration(labelText: 'Mesa'),
             ),
+          ],
           if (_kind == OrderKind.delivery) ...[
             TextField(
               key: const Key('customer-name'),
@@ -239,6 +263,45 @@ class _NewOrderState extends ConsumerState<NewOrderScreen> {
 }
 
 /// Armar el pedido: carta, items y acciones (HU-003-01, HU-003-02).
+final _planOrdersProvider = FutureProvider.autoDispose<List<OrderView>>(
+  (ref) => ref.watch(orderRepositoryProvider).openOrders(),
+);
+
+/// El plano si el comercio lo dibujo; si no, nada y queda escribir la mesa
+/// (RF-017-06).
+class _TablePlan extends ConsumerWidget {
+  const _TablePlan({required this.onTable});
+
+  final void Function(FloorTable table, OrderView? order) onTable;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final floor = ref.watch(floorProvider).value ?? const [];
+    // Su propio proveedor: la lista del inicio se refresca al volver a ella
+    // y no debe quedar fija con lo que se vio aqui.
+    final orders = ref.watch(_planOrdersProvider).value;
+    if (floor.isEmpty || orders == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FloorPlanView(
+            areas: floor,
+            orders: orders,
+            now: ref.watch(clockProvider)(),
+            onTable: onTable,
+          ),
+          const SizedBox(height: 8),
+          const Text('O escribe la mesa:'),
+        ],
+      ),
+    );
+  }
+}
+
 class OrderScreen extends ConsumerWidget {
   const OrderScreen({required this.staff, required this.orderId, super.key});
 

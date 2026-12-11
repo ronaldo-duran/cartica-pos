@@ -2,10 +2,17 @@
   "version": 12,
   "changed": true,
   "stations": [
-    { "id": "01JF0000000000000000000010", "name": "Cocina" }
+    {
+      "id": "01JF0000000000000000000010",
+      "name": "Cocina"
+    }
   ],
   "categories": [
-    { "id": "01JF0000000000000000000011", "name": "Fritos", "position": 0 }
+    {
+      "id": "01JF0000000000000000000011",
+      "name": "Fritos",
+      "position": 0
+    }
   ],
   "products": [
     {
@@ -18,7 +25,9 @@
       "position": 0,
       "is_sold_out": false,
       "sold_out_changed_at": "2026-12-11T15:30:00Z",
-      "modifier_group_ids": ["01JF0000000000000000000013"]
+      "modifier_group_ids": [
+        "01JF0000000000000000000013"
+      ]
     }
   ],
   "modifier_groups": [
@@ -28,7 +37,43 @@
       "min_choices": 0,
       "max_choices": 2,
       "options": [
-        { "id": "01JF0000000000000000000014", "name": "Aji", "price": 0 }
+        {
+          "id": "01JF0000000000000000000014",
+          "name": "Aji",
+          "price": 0
+        }
+      ]
+    }
+  ],
+  "floor": [
+    {
+      "id": "01JF0000000000000000000015",
+      "name": "Salon",
+      "width": 20,
+      "height": 14,
+      "tables": [
+        {
+          "id": "01JF0000000000000000000016",
+          "name": "4",
+          "seats": 4,
+          "shape": "round",
+          "x": 2,
+          "y": 3,
+          "width": 2,
+          "height": 2,
+          "is_active": true
+        }
+      ],
+      "elements": [
+        {
+          "id": "01JF0000000000000000000017",
+          "kind": "bar",
+          "label": "Barra",
+          "x": 0,
+          "y": 0,
+          "width": 6,
+          "height": 2
+        }
       ]
     }
   ]

@@ -129,4 +129,23 @@ void main() {
     expect((await repo.load()).single.products.single.isSoldOut, isFalse);
     expect(await db.select(db.soldOutOverrides).get(), isEmpty);
   });
+
+  test(
+    'guarda el plano con la carta y lo devuelve igual (RF-017-04)',
+    () async {
+      expect(await repo.floor(), isEmpty);
+      await repo.apply(menu());
+      final floor = await repo.floor();
+      expect(floor.single.name, 'Salon');
+      expect(floor.single.tables.single.name, '4');
+      expect(floor.single.tables.single.shape, 'round');
+      expect(floor.single.elements.single.label, 'Barra');
+
+      // Si el dueno borra el plano, la caja vuelve a escribir la mesa.
+      final json = contractExample('menu')..['floor'] = <Object?>[];
+      json['version'] = 2;
+      await repo.apply(MenuDto.fromJson(json));
+      expect(await repo.floor(), isEmpty);
+    },
+  );
 }
