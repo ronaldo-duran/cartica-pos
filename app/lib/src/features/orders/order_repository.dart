@@ -79,6 +79,7 @@ class OrderView {
     this.customerAddress,
     this.discountReason,
     this.voidReason,
+    this.cashTendered = 0,
   });
 
   final String id;
@@ -96,6 +97,9 @@ class OrderView {
   final String? customerAddress;
   final String? discountReason;
   final String? voidReason;
+
+  /// Efectivo que entrego el cliente al cobrar.
+  final int cashTendered;
 
   int get subtotal => lines.fold(0, (sum, l) => sum + l.total);
 
@@ -504,6 +508,7 @@ class OrderRepository {
         OrdersCompanion(
           status: Value(OrderStatus.paid.name),
           paidAt: Value(_now()),
+          cashTendered: Value(cashTendered),
           shiftId: Value(shift),
         ),
       );
@@ -646,6 +651,7 @@ class OrderRepository {
       discountReason: row.discountReason,
       deliveryFee: row.deliveryFee,
       voidReason: row.voidReason,
+      cashTendered: row.cashTendered ?? 0,
       createdAt: row.createdAt,
       lines: [
         for (final i in items)

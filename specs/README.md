@@ -31,7 +31,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [002-carta-en-la-nube](./002-carta-en-la-nube/spec.md) | Carta por versiones, agotados e importacion de Cartica | 1 | Implementada |
 | [003-pedido-y-cobro](./003-pedido-y-cobro/spec.md) | Mesas, mostrador, domicilio, pagos mixtos y numeracion por caja | 1 | Implementada |
 | [004-sincronizacion](./004-sincronizacion/spec.md) | Eventos con ULID, bandeja de salida e idempotencia | 1 | Implementada |
-| [005-impresion](./005-impresion/spec.md) | Comanda por estacion y ticket en impresoras termicas | 1 | Borrador |
+| [005-impresion](./005-impresion/spec.md) | Comanda por estacion y ticket en impresoras termicas | 1 | Implementada |
 | [006-turnos-y-cierre-de-caja](./006-turnos-y-cierre-de-caja/spec.md) | Apertura, movimientos de efectivo, anulaciones y cuadre | 1 | Implementada |
 | [007-reportes-del-dueno](./007-reportes-del-dueno/spec.md) | Ventas, productos, control y resumen al cierre | 1 | Borrador |
 | [008-publicar-en-cartica](./008-publicar-en-cartica/spec.md) | Carta y agotados publicados en Cartica | 1 | Borrador |

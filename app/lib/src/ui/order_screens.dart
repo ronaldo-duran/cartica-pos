@@ -1,13 +1,16 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/menu/menu_repository.dart';
 import '../features/orders/order_math.dart';
 import '../features/orders/order_repository.dart';
+import '../features/printing/print_service.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../money/cop.dart';
 import 'menu_screen.dart';
+import 'print_feedback.dart';
 import 'sync_status_bar.dart';
 
 final openOrdersProvider = FutureProvider.autoDispose<List<OrderView>>(
@@ -326,6 +329,37 @@ class OrderScreen extends ConsumerWidget {
     );
   }
 
+  /// Envia la tanda y la imprime aparte; la impresora no frena la venta.
+  Future<void> _sendAndPrint(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final batch = await _repo(ref).send(staff: staff, orderId: orderId);
+    if (batch == null) {
+      return;
+    }
+    final printer = ref.read(printServiceProvider);
+    final repo = _repo(ref);
+    printInBackground(
+      messenger,
+      () async => printer.printBatch(await repo.get(orderId), batch),
+    );
+  }
+
+  /// Vuelve a sacar las tandas ya enviadas, marcadas como COPIA (RF-005-07).
+  void _reprint(BuildContext context, WidgetRef ref, OrderView view) {
+    final printer = ref.read(printServiceProvider);
+    final batches = {
+      for (final l in view.lines)
+        if (l.sent) l.batch,
+    };
+    printInBackground(ScaffoldMessenger.of(context), () async {
+      final failures = <PrintFailure>[];
+      for (final batch in batches) {
+        failures.addAll(await printer.printBatch(view, batch, copy: true));
+      }
+      return failures;
+    });
+  }
+
   Future<void> _void(BuildContext context, WidgetRef ref) async {
     final reason = await askText(
       context,
@@ -481,13 +515,18 @@ class OrderScreen extends ConsumerWidget {
                         ? () => _run(
                             context,
                             ref,
-                            () =>
-                                _repo(ref).send(staff: staff, orderId: orderId),
+                            () => _sendAndPrint(context, ref),
                             done: 'Enviado a cocina',
                           )
                         : null,
                     child: const Text('Enviar a cocina'),
                   ),
+                  if (view.lines.any((l) => l.sent))
+                    OutlinedButton(
+                      key: const Key('order-reprint'),
+                      onPressed: () => _reprint(context, ref, view),
+                      child: const Text('Reimprimir comanda'),
+                    ),
                   if (staff.role == 'owner')
                     OutlinedButton(
                       key: const Key('order-discount'),
@@ -719,16 +758,26 @@ class _PayState extends ConsumerState<PayScreen> {
       setState(() => _error = 'Escribe valores en pesos, sin decimales.');
       return;
     }
+    final unsent = widget.order.lines.where((l) => !l.sent).toList();
+    final messenger = ScaffoldMessenger.of(context);
+    final repo = ref.read(orderRepositoryProvider);
+    final printer = ref.read(printServiceProvider);
     try {
-      await ref
-          .read(orderRepositoryProvider)
-          .pay(
-            staff: widget.staff,
-            orderId: widget.order.id,
-            transfer: s.transfer,
-            card: s.card,
-            cashTendered: s.cashTendered,
-          );
+      await repo.pay(
+        staff: widget.staff,
+        orderId: widget.order.id,
+        transfer: s.transfer,
+        card: s.card,
+        cashTendered: s.cashTendered,
+      );
+      printInBackground(messenger, () async {
+        final paid = await repo.get(widget.order.id);
+        return [
+          if (unsent.isNotEmpty)
+            ...await printer.printBatch(paid, unsent.first.batch),
+          ...await printer.printReceipt(paid, cashTendered: s.cashTendered),
+        ];
+      });
       if (mounted) {
         _toast(context, 'Cobrado. Vueltas: ${formatCop(s.change)}');
         Navigator.of(context).pop(true);
@@ -803,6 +852,22 @@ class PaidOrdersScreen extends ConsumerWidget {
   final Staff staff;
   final String shiftId;
 
+  /// Copia el ticket como texto para mandarlo por WhatsApp (RF-005-09).
+  Future<void> _copy(
+    BuildContext context,
+    WidgetRef ref,
+    OrderView order,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final text = await ref
+        .read(printServiceProvider)
+        .receiptText(order, cashTendered: order.cashTendered);
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Ticket copiado. Pegalo en WhatsApp.')),
+    );
+  }
+
   Future<void> _void(
     BuildContext context,
     WidgetRef ref,
@@ -844,13 +909,38 @@ class PaidOrdersScreen extends ConsumerWidget {
                 key: Key('paid-${order.number}'),
                 title: Text('${order.number} · ${order.title}'),
                 subtitle: Text(formatCop(order.total)),
-                trailing: staff.role == 'owner'
-                    ? TextButton(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: Key('reprint-${order.number}'),
+                      tooltip: 'Reimprimir ticket (COPIA)',
+                      icon: const Icon(Icons.print),
+                      onPressed: () => printInBackground(
+                        ScaffoldMessenger.of(context),
+                        () => ref
+                            .read(printServiceProvider)
+                            .printReceipt(
+                              order,
+                              cashTendered: order.cashTendered,
+                              copy: true,
+                            ),
+                      ),
+                    ),
+                    IconButton(
+                      key: Key('copy-${order.number}'),
+                      tooltip: 'Copiar ticket',
+                      icon: const Icon(Icons.copy),
+                      onPressed: () => _copy(context, ref, order),
+                    ),
+                    if (staff.role == 'owner')
+                      TextButton(
                         key: Key('void-${order.number}'),
                         onPressed: () => _void(context, ref, order),
                         child: const Text('Anular'),
-                      )
-                    : null,
+                      ),
+                  ],
+                ),
               ),
           ],
         ),

@@ -111,9 +111,13 @@ void main() {
 
     // Quitar lo que no ha salido no pide motivo; anular lo enviado si.
     final lines = find.byIcon(Icons.close);
+    await tester.ensureVisible(lines.last);
+    await tester.pumpAndSettle();
     await tester.tap(lines.last);
     await settle(tester);
     expect(find.text(r'Total $ 5.000'), findsOneWidget);
+    await tester.ensureVisible(find.byIcon(Icons.close).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.close).first);
     await settle(tester);
     await answer(tester, 'Se quemaron');
