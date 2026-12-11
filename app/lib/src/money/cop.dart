@@ -17,3 +17,13 @@ String formatCop(int pesos) {
 
   return '${negative ? '-' : ''}\$ $buffer';
 }
+
+/// Lee lo que escribe el cajero: `12.500`, `$ 12500` o `12500` -> `12500`.
+/// Devuelve null si no es un valor en pesos enteros.
+int? parseCop(String text) {
+  final clean = text.replaceAll(RegExp(r'[\s.$]'), '');
+  if (clean.isEmpty || !RegExp(r'^\d{1,12}$').hasMatch(clean)) {
+    return null;
+  }
+  return int.parse(clean);
+}

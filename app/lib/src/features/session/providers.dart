@@ -13,6 +13,7 @@ import '../events/event_recorder.dart';
 import '../linking/link_service.dart';
 import '../menu/menu_repository.dart';
 import '../menu/menu_sync.dart';
+import '../shift/shift_repository.dart';
 import '../sync/outbox_uploader.dart';
 import '../sync/sync_service.dart';
 import 'local_store.dart';
@@ -106,5 +107,15 @@ final syncServiceProvider = Provider<SyncService>(
     menu: ref.watch(menuSyncProvider),
     store: ref.watch(localStoreProvider),
     clock: ref.watch(clockProvider),
+  ),
+);
+
+final salesLedgerProvider = Provider<SalesLedger>((ref) => const NoSales());
+
+final shiftRepositoryProvider = Provider<ShiftRepository>(
+  (ref) => ShiftRepository(
+    ref.watch(databaseProvider),
+    ref.watch(eventRecorderProvider),
+    sales: ref.watch(salesLedgerProvider),
   ),
 );

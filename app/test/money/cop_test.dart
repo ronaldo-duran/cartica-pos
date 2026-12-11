@@ -17,4 +17,13 @@ void main() {
       expect(formatCop(-2000), r'-$ 2.000');
     });
   });
+
+  test('lee lo que escribe el cajero', () {
+    expect(parseCop('12.500'), 12500);
+    expect(parseCop(r'$ 12500'), 12500);
+    expect(parseCop('0'), 0);
+    for (final bad in ['', '12,5', '-3', 'abc', '1' * 13]) {
+      expect(parseCop(bad), isNull, reason: bad);
+    }
+  });
 }

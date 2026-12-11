@@ -141,6 +141,36 @@ class SoldOutOverrides extends Table {
   Set<Column<Object>> get primaryKey => {productId};
 }
 
+/// Turno de la caja (spec 006). Uno abierto a la vez por caja.
+class Shifts extends Table {
+  TextColumn get id => text()();
+  TextColumn get openedBy => text()();
+  DateTimeColumn get openedAt => dateTime()();
+  IntColumn get openingCash => integer()();
+  TextColumn get closedBy => text().nullable()();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  /// Lo contado al cerrar, por medio de pago, en JSON.
+  TextColumn get counted => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Entrada o salida de efectivo con motivo (RF-006-03). Nunca se edita.
+class CashMovements extends Table {
+  TextColumn get id => text()();
+  TextColumn get shiftId => text()();
+  TextColumn get direction => text()();
+  IntColumn get amount => integer()();
+  TextColumn get reason => text()();
+  TextColumn get staffId => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Merchants,
@@ -155,13 +185,15 @@ class SoldOutOverrides extends Table {
     ModifierOptions,
     ProductModifierGroups,
     SoldOutOverrides,
+    Shifts,
+    CashMovements,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -183,6 +215,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(outbox, outbox.rejectedReason);
+      }
+      if (from < 4) {
+        await m.createTable(shifts);
+        await m.createTable(cashMovements);
       }
     },
     beforeOpen: (details) async {

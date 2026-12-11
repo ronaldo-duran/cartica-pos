@@ -105,5 +105,8 @@ en la caja, o `null`) y `payload`.
 | Tipo | `payload` | Efecto en la nube | Spec |
 | --- | --- | --- | --- |
 | `product.availability_changed` | `product_id`, `is_sold_out` | Gana el cambio mas reciente contra `sold_out_changed_at` | 002 |
+| `shift.opened` | `shift_id`, `opening_cash` | Crea el turno; rechaza `shift_exists` o `shift_already_open` | 006 |
+| `cash.moved` | `shift_id`, `movement_id`, `direction` (`in` o `out`), `amount`, `reason` | Guarda el movimiento; rechaza `unknown_shift` o `shift_closed` | 006 |
+| `shift.closed` | `shift_id`, `counted` (por medio: `cash`, `transfer`, `card`), `expected` | Guarda lo contado; lo esperado lo recalcula la nube | 006 |
 
 Cada spec que agrega un tipo lo suma a esta tabla.

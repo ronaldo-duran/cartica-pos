@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/session/local_store.dart';
 import '../features/session/session_controller.dart';
 import 'menu_screen.dart';
+import 'shift_screens.dart';
 import 'sync_status_bar.dart';
 
 /// Inicio de la caja con una persona adentro. La venta llega con la spec 003.
@@ -36,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
               'Hola, ${staff.name}. La caja esta lista.',
               key: const Key('welcome'),
             ),
+            const SizedBox(height: 16),
+            ShiftPanel(staff: staff),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               key: const Key('open-menu'),

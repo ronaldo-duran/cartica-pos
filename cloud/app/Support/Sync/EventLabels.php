@@ -11,6 +11,9 @@ final class EventLabels
 {
     private const array LABELS = [
         'product.availability_changed' => 'Agotado cambiado',
+        'shift.opened' => 'Turno abierto',
+        'cash.moved' => 'Movimiento de efectivo',
+        'shift.closed' => 'Turno cerrado',
     ];
 
     public static function for(?string $type): string

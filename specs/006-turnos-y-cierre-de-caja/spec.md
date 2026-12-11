@@ -1,6 +1,6 @@
 # 006 · Turnos, anulaciones y cierre de caja
 
-- **Estado:** Borrador
+- **Estado:** Implementada en parte (anulaciones y mesas abiertas llegan con la spec 003)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 001, 004, ADR 0002
@@ -108,9 +108,26 @@ entregar el turno.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-006-01 | ¿Que roles pueden anular? Se propone dueno siempre y cajero solo antes de cobrar. | Ronaldo | Abierta |
-| PA-006-02 | ¿El turno es por caja o por cajero? Se propone por caja. | Ronaldo, con el piloto | Abierta |
+| PA-006-01 | ¿Que roles pueden anular? Se propone dueno siempre y cajero solo antes de cobrar. | Ronaldo | Resuelta 2026-12-11 (recomendado): dueno siempre; cajero solo antes de cobrar |
+| PA-006-02 | ¿El turno es por caja o por cajero? Se propone por caja. | Ronaldo, con el piloto | Resuelta 2026-12-11 (recomendado): por caja |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- Anular (RF-006-04, RF-006-05) y no cerrar con mesas abiertas (RF-006-08)
+  necesitan pedidos: se construyen en la spec 003. La caja ya deja el punto
+  de conexion (`SalesLedger`) y el cierre ya se bloquea si hay pedidos
+  abiertos.
+- Abren y cierran turno el dueno y el cajero; la cocina no. El PIN es el de
+  la sesion: quien entro con su PIN es quien abre o cierra.
+- La ayuda por denominaciones (RF-006-06, opcional) queda para despues.
+- Transferencias y datafono se proponen en el cierre igual a lo esperado,
+  porque se verifican contra el extracto; el cajero los corrige si no
+  cuadran.
+- Imprimir el resumen (RF-006-09) llega con la spec 005. El cierre ya queda
+  como evento y el panel lo muestra.
+- La nube recalcula lo esperado desde los hechos y solo guarda lo contado
+  (RNF-006-01).
+
+## 11. Referencias
 
 - Constitucion, principio 2. ADR 0002.
