@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/clock.dart';
 import '../../core/config.dart';
@@ -19,6 +20,7 @@ import '../printing/printers.dart';
 import '../shift/shift_repository.dart';
 import '../sync/outbox_uploader.dart';
 import '../sync/sync_service.dart';
+import '../updates/update_service.dart';
 import 'local_store.dart';
 
 /// Dependencias de la app. `main` y las pruebas sobreescriben la base, el
@@ -103,8 +105,21 @@ final outboxUploaderProvider = Provider<OutboxUploader>(
   ),
 );
 
+final updateServiceProvider = Provider<UpdateService>(
+  (ref) => UpdateService(
+    api: ref.watch(apiClientProvider),
+    tokens: ref.watch(tokenStoreProvider),
+    db: ref.watch(databaseProvider),
+    current: ref.watch(configProvider).appVersion,
+    client: ref.watch(httpClientProvider),
+    downloads: getTemporaryDirectory,
+    clock: ref.watch(clockProvider),
+  ),
+);
+
 final syncServiceProvider = Provider<SyncService>(
   (ref) => SyncService(
+    updates: ref.watch(updateServiceProvider),
     uploader: ref.watch(outboxUploaderProvider),
     link: ref.watch(linkServiceProvider),
     menu: ref.watch(menuSyncProvider),

@@ -14,6 +14,8 @@ analyzer:
     - android/**
     - windows/**
     - lib/**/*.g.dart
+    # Esquemas viejos generados por drift_dev (spec 009).
+    - test/data/generated/**
 
 linter:
   rules:

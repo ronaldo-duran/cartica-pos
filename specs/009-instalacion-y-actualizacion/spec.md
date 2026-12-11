@@ -1,6 +1,6 @@
 # 009 · Instalacion y actualizacion de la app
 
-- **Estado:** Borrador
+- **Estado:** Implementada
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 001, ADR 0006
@@ -88,9 +88,38 @@ actualice con un toque, sin perder nada.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-009-01 | ¿Que fecha exige Google en Colombia la verificacion del desarrollador para instalar fuera de la tienda? Define cuando pasar a la Play Store. | Claude investiga, Ronaldo decide | Abierta |
-| PA-009-02 | ¿Donde se guardan las llaves de firma (gestor de contrasenas de Ronaldo, secreto de GitHub)? | Ronaldo | Abierta |
+| PA-009-01 | ¿Que fecha exige Google en Colombia la verificacion del desarrollador para instalar fuera de la tienda? Define cuando pasar a la Play Store. | Claude investiga, Ronaldo decide | Resuelta 2026-12-11 (recomendado, ADR 0009): segun el anuncio de Google, primera ola en septiembre de 2026 (Brasil, Indonesia, Singapur, Tailandia) y el resto del mundo desde 2027. Registrar la cuenta de desarrollador y el paquete antes de eso; revisar la fecha en la spec 010 |
+| PA-009-02 | ¿Donde se guardan las llaves de firma (gestor de contrasenas de Ronaldo, secreto de GitHub)? | Ronaldo | Resuelta 2026-12-11 (recomendado, ADR 0009): las dos. El original en el gestor de Ronaldo con copia cifrada; la integracion continua la recibe por secretos de GitHub |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- Publicar una version: la etiqueta `app-vX.Y.Z` arma el APK firmado y el
+  instalador (`.github/workflows/app-release.yml`) y en el servidor
+  `php artisan pos:release android 0.4.0 archivo.apk --min=0.3.0` la deja en
+  `/descargar` y en `GET /api/v1/app-version`. No hay pantalla de
+  administracion para esto en la fase 1.
+- La version minima es la mayor entre `POS_MIN_APP_VERSION` y la que pide la
+  ultima version publicada de la plataforma de la caja. La usan `ping`,
+  `app-version` y el 426 de `events`.
+- La app revisa con la sincronizacion completa (al arrancar y cada 6 horas)
+  y, si la nube responde 426, revisa de una. Lo que sabe queda guardado para
+  mostrarlo sin red.
+- Version vieja (CA-009-02): aviso en rojo y "Nuevo pedido" deshabilitado.
+  Los pedidos abiertos se pueden seguir cobrando para no dejar mesas
+  colgadas; los eventos esperan en la caja hasta actualizar.
+- Android abre el instalador del sistema con el APK verificado; la persona
+  confirma. Windows corre el instalador de Inno Setup en modo silencioso y
+  cierra la app. El instalador de Windows es por usuario, sin pedir
+  administrador.
+- Windows no lleva certificado de firma por ahora (ADR 0009); la pagina de
+  descarga explica el aviso de SmartScreen.
+- RNF-009-01: los esquemas de cada version de la base local quedan en
+  `app/drift_schemas/` y una prueba migra de cada uno al ultimo con 20
+  eventos pendientes, validando que el resultado sea igual a una instalacion
+  nueva.
+- La pantalla de inicio de la caja ahora se desplaza: con el aviso de version
+  no cabia en un celular.
+
+## 11. Referencias
 
 - ADR 0006.

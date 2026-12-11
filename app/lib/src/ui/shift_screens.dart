@@ -9,6 +9,7 @@ import '../money/cop.dart';
 import '../money/payment_method.dart';
 import 'order_screens.dart';
 import 'sync_status_bar.dart';
+import 'update_banner.dart';
 
 final currentShiftProvider = FutureProvider.autoDispose<OpenShift?>(
   (ref) => ref.watch(shiftRepositoryProvider).current(),
@@ -62,6 +63,7 @@ class _ShiftPanelState extends ConsumerState<ShiftPanel> {
   @override
   Widget build(BuildContext context) {
     final shift = ref.watch(currentShiftProvider);
+    final mustUpdate = ref.watch(mustUpdateProvider);
     if (!canHandleCash(widget.staff.role)) {
       return const Text('Tu rol no abre ni cierra turnos.');
     }
@@ -107,14 +109,16 @@ class _ShiftPanelState extends ConsumerState<ShiftPanel> {
             icon: const Icon(Icons.add_shopping_cart),
             label: const Text('Nuevo pedido'),
             style: FilledButton.styleFrom(minimumSize: const Size(200, 56)),
-            onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => NewOrderScreen(staff: widget.staff),
-                ),
-              );
-              ref.invalidate(openOrdersProvider);
-            },
+            onPressed: mustUpdate
+                ? null
+                : () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NewOrderScreen(staff: widget.staff),
+                      ),
+                    );
+                    ref.invalidate(openOrdersProvider);
+                  },
           ),
           const SizedBox(height: 12),
           OpenOrdersList(staff: widget.staff),

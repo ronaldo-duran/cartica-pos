@@ -56,6 +56,15 @@ Con token. Salida 200: `examples/ping.json`. La caja usa `server_time` para
 medir el desfase de su reloj y `min_app_version` para avisar que debe
 actualizarse.
 
+### `GET /api/v1/app-version` (spec 009)
+
+Con token. Salida 200: `examples/app-version.json`. Ultima version publicada
+para la plataforma de la caja (`latest`, o `null` si no hay ninguna) y la
+version minima que la nube acepta. La caja revisa al arrancar y cada 6
+horas, descarga `url`, compara la huella `sha256` y solo entonces instala.
+La minima tambien sale en `ping` y en el error 426 de `events`; es la mayor
+entre la configurada en la nube y la que pide la ultima version publicada.
+
 ### `GET /api/v1/menu?since=N` (spec 002)
 
 Con token. `since` es la version de carta que tiene la caja (`-1` o vacio si

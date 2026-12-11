@@ -7,6 +7,7 @@ import 'menu_screen.dart';
 import 'printers_screen.dart';
 import 'shift_screens.dart';
 import 'sync_status_bar.dart';
+import 'update_banner.dart';
 
 /// Inicio de la caja con una persona adentro. La venta llega con la spec 003.
 class HomeScreen extends ConsumerWidget {
@@ -39,29 +40,39 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: const SafeArea(child: SyncStatusBar()),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Hola, ${staff.name}. La caja esta lista.',
-              key: const Key('welcome'),
-            ),
-            const SizedBox(height: 16),
-            ShiftPanel(staff: staff),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              key: const Key('open-menu'),
-              icon: const Icon(Icons.restaurant_menu),
-              label: const Text('Carta y agotados'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MenuScreen(staff: staff),
+      body: Column(
+        children: [
+          const UpdateBanner(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Hola, ${staff.name}. La caja esta lista.',
+                      key: const Key('welcome'),
+                    ),
+                    const SizedBox(height: 16),
+                    ShiftPanel(staff: staff),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      key: const Key('open-menu'),
+                      icon: const Icon(Icons.restaurant_menu),
+                      label: const Text('Carta y agotados'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MenuScreen(staff: staff),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

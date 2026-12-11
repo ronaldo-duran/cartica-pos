@@ -75,6 +75,12 @@ class ApiClient {
     ),
   );
 
+  /// Ultima version y minima compatible (spec 009).
+  Future<AppVersionDto> appVersionInfo(String token) async =>
+      AppVersionDto.fromJson(
+        await _send('GET', '/api/v1/app-version', token: token),
+      );
+
   Future<PingDto> ping(String token) async =>
       PingDto.fromJson(await _send('GET', '/api/v1/ping', token: token));
 

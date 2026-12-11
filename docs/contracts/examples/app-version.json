@@ -1,0 +1,13 @@
+{
+  "platform": "android",
+  "min_version": "0.1.0",
+  "latest": {
+    "version": "0.4.0",
+    "min_version": "0.1.0",
+    "url": "https://pos.example.com/descargar/android/0.4.0",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "size": 24117248,
+    "notes": "Impresion de comandas y reportes",
+    "published_at": "2026-12-11T15:00:00Z"
+  }
+}
