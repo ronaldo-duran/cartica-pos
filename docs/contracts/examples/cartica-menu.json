@@ -1,0 +1,91 @@
+{
+  "version": 12,
+  "categories": [
+    {
+      "external_id": null,
+      "name": "Pizzas",
+      "position": 0,
+      "products": [
+        {
+          "external_id": null,
+          "name": "Pizza hawaiana",
+          "description": "Jamon y pina",
+          "price": 32000,
+          "position": 0,
+          "is_active": true,
+          "is_sold_out": false,
+          "modifier_groups": [
+            {
+              "external_id": null,
+              "name": "Extras",
+              "min_choices": 0,
+              "max_choices": 2,
+              "options": [
+                {
+                  "external_id": null,
+                  "name": "Queso extra",
+                  "price": 3000
+                },
+                {
+                  "external_id": null,
+                  "name": "Borde de queso",
+                  "price": 5000
+                }
+              ]
+            }
+          ],
+          "photo_url": "https://cartica.example/storage/products/hawaiana.webp"
+        },
+        {
+          "external_id": null,
+          "name": "Pizza pepperoni",
+          "description": null,
+          "price": 34000,
+          "position": 1,
+          "is_active": true,
+          "is_sold_out": false,
+          "modifier_groups": [
+            {
+              "external_id": null,
+              "name": "Extras",
+              "min_choices": 0,
+              "max_choices": 2,
+              "options": [
+                {
+                  "external_id": null,
+                  "name": "Queso extra",
+                  "price": 3000
+                },
+                {
+                  "external_id": null,
+                  "name": "Borde de queso",
+                  "price": 5000
+                }
+              ]
+            }
+          ],
+          "photo_url": null
+        }
+      ]
+    },
+    {
+      "external_id": null,
+      "name": "Bebidas",
+      "position": 1,
+      "products": [
+        {
+          "external_id": null,
+          "name": "Gaseosa",
+          "description": null,
+          "price": 4000,
+          "position": 0,
+          "is_active": true,
+          "is_sold_out": false,
+          "modifier_groups": [],
+          "photo_url": null
+        }
+      ]
+    }
+  ],
+  "logo_url": "https://cartica.example/storage/logos/la-esquina.webp"
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Menu;
 
 use App\Models\Merchant;
+use App\Support\Cartica\CarticaPublisher;
 
 /**
  * Numero de version de la carta de un comercio (RF-002-05).
@@ -21,6 +22,9 @@ final class MenuVersion
         }
 
         Merchant::query()->whereKey($merchantId)->increment('menu_version');
+
+        // Si esta conectado con Cartica, la carta sale para alla (spec 008).
+        CarticaPublisher::menuChanged($merchantId);
     }
 
     public static function current(string $merchantId): int
