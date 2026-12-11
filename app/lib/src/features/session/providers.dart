@@ -13,6 +13,8 @@ import '../events/event_recorder.dart';
 import '../linking/link_service.dart';
 import '../menu/menu_repository.dart';
 import '../menu/menu_sync.dart';
+import '../sync/outbox_uploader.dart';
+import '../sync/sync_service.dart';
 import 'local_store.dart';
 
 /// Dependencias de la app. `main` y las pruebas sobreescriben la base, el
@@ -39,6 +41,7 @@ final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(
     baseUrl: ref.watch(configProvider).apiBaseUrl,
     httpClient: ref.watch(httpClientProvider),
+    appVersion: ref.watch(configProvider).appVersion,
   ),
 );
 
@@ -84,5 +87,24 @@ final menuSyncProvider = Provider<MenuSync>(
     api: ref.watch(apiClientProvider),
     tokens: ref.watch(tokenStoreProvider),
     menu: ref.watch(menuRepositoryProvider),
+  ),
+);
+
+final outboxUploaderProvider = Provider<OutboxUploader>(
+  (ref) => OutboxUploader(
+    api: ref.watch(apiClientProvider),
+    tokens: ref.watch(tokenStoreProvider),
+    db: ref.watch(databaseProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final syncServiceProvider = Provider<SyncService>(
+  (ref) => SyncService(
+    uploader: ref.watch(outboxUploaderProvider),
+    link: ref.watch(linkServiceProvider),
+    menu: ref.watch(menuSyncProvider),
+    store: ref.watch(localStoreProvider),
+    clock: ref.watch(clockProvider),
   ),
 );

@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/api/api_errors.dart';
+import '../sync/sync_service.dart';
+import '../sync/sync_status.dart';
 import 'local_store.dart';
 import 'providers.dart';
 
@@ -72,35 +73,19 @@ class SessionController extends AsyncNotifier<SessionState> {
     unawaited(refresh());
   }
 
-  /// Refresca el comercio y las personas en segundo plano. Si la caja fue
-  /// revocada, saca a quien este adentro.
-  ///
-  /// Tambien trae la carta si cambio (RF-002-07). La caja llama esto al
-  /// arrancar y cada minuto.
-  Future<void> refresh() async {
-    LinkState result;
-    try {
-      result = await ref.read(linkServiceProvider).refresh();
-    } on ApiException {
-      // Error de la nube: se reintenta en la proxima vuelta.
-      return;
-    }
-    if (result == LinkState.linked) {
-      try {
-        await ref.read(menuSyncProvider).sync();
-      } on ApiUnauthenticated {
-        await ref.read(localStoreProvider).setLinkState(LinkState.revoked);
-        result = LinkState.revoked;
-      } on ApiRegisterRevoked {
-        await ref.read(localStoreProvider).setLinkState(LinkState.revoked);
-        result = LinkState.revoked;
-      } on ApiException {
-        // Error de la nube: se reintenta en la proxima vuelta.
+  /// Una vuelta de sincronizacion: sube lo pendiente y refresca comercio,
+  /// personas y carta (specs 001, 002 y 004). Si la caja fue revocada, saca a
+  /// quien este adentro. Devuelve true si la vuelta salio bien.
+  Future<bool> refresh() async {
+    final outcome = await ref.read(syncServiceProvider).run();
+    await ref.read(syncStatusProvider.notifier).reload(outcome);
+    if (outcome == SyncOutcome.revoked && ref.mounted) {
+      final next = await _fromStore();
+      if (next is NeedsLink) {
+        state = AsyncData(next);
       }
     }
-    if (result == LinkState.revoked) {
-      state = AsyncData(await _fromStore());
-    }
+    return outcome == SyncOutcome.ok;
   }
 
   void signIn(Staff staff) {

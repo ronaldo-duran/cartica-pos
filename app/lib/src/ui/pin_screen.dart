@@ -7,6 +7,7 @@ import '../features/auth/pin_authenticator.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../features/session/session_controller.dart';
+import 'sync_status_bar.dart';
 
 /// Entrar con PIN, con o sin internet (HU-001-05).
 class PinScreen extends ConsumerStatefulWidget {
@@ -71,6 +72,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: SyncStatusBar()),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),

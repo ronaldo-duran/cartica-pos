@@ -43,6 +43,7 @@ class LocalStore {
 
   static const _linkStateKey = 'link_state';
   static const _clockOffsetKey = 'clock_offset_ms';
+  static const _lastSyncKey = 'last_sync_at';
 
   final AppDatabase _db;
 
@@ -140,7 +141,8 @@ class LocalStore {
     return Duration(milliseconds: int.tryParse(value ?? '') ?? 0);
   }
 
-  /// Eventos que aun no llegan a la nube (spec 004).
+  /// Eventos que aun no llegan a la nube (spec 004). Incluye los que estan
+  /// en cuarentena: tampoco han llegado.
   Future<int> pendingEvents() async {
     final count = _db.outbox.ulid.count();
     final query = _db.selectOnly(_db.outbox)
@@ -148,6 +150,24 @@ class LocalStore {
       ..where(_db.outbox.sentAt.isNull());
     return (await query.getSingle()).read(count) ?? 0;
   }
+
+  /// Eventos que la nube rechazo (RF-004-06).
+  Future<int> quarantinedEvents() async {
+    final count = _db.outbox.ulid.count();
+    final query = _db.selectOnly(_db.outbox)
+      ..addColumns([count])
+      ..where(_db.outbox.rejectedReason.isNotNull());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Ultima vez que la caja hablo bien con la nube (RF-004-07).
+  Future<DateTime?> lastSyncAt() async {
+    final value = await _db.readSetting(_lastSyncKey);
+    return value == null ? null : DateTime.tryParse(value);
+  }
+
+  Future<void> setLastSyncAt(DateTime at) =>
+      _db.writeSetting(_lastSyncKey, at.toUtc().toIso8601String());
 
   Future<String?> readSetting(String key) => _db.readSetting(key);
 

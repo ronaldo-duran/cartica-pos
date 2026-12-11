@@ -48,6 +48,10 @@ class Outbox extends Table {
   /// Quien lo hizo (desde la version 2 del esquema).
   TextColumn get staffId => text().nullable()();
 
+  /// Si la nube lo rechazo, por que. Queda en cuarentena y no se reintenta
+  /// (RF-004-06; desde la version 3 del esquema).
+  TextColumn get rejectedReason => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {ulid};
 }
@@ -157,7 +161,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,6 +180,9 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.createTable(table);
         }
+      }
+      if (from < 3) {
+        await m.addColumn(outbox, outbox.rejectedReason);
       }
     },
     beforeOpen: (details) async {

@@ -1,0 +1,12 @@
+{
+  "server_time": "2026-12-11T15:30:06Z",
+  "results": [
+    { "id": "01M9H6CJ00Z4K8Q3V1N2B5X7RA", "status": "accepted" },
+    { "id": "01M9H6CJ01Z4K8Q3V1N2B5X7RB", "status": "duplicate" },
+    {
+      "id": "01M9H6CJ02Z4K8Q3V1N2B5X7RC",
+      "status": "rejected",
+      "error": "invalid_payload: product_id"
+    }
+  ]
+}

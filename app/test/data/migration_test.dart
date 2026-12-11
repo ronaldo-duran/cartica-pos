@@ -36,4 +36,34 @@ void main() {
     expect(await db.select(db.products).get(), isEmpty);
     await db.close();
   });
+
+  test('migra del esquema 2 al 3 sin perder lo pendiente', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw
+            ..execute(
+              'CREATE TABLE outbox (ulid TEXT NOT NULL PRIMARY KEY, '
+              'type TEXT NOT NULL, schema_version INTEGER NOT NULL, '
+              'payload TEXT NOT NULL, created_at INTEGER NOT NULL, '
+              'sent_at INTEGER NULL, staff_id TEXT NULL)',
+            )
+            ..execute(
+              'CREATE TABLE settings (key TEXT NOT NULL PRIMARY KEY, '
+              'value TEXT NOT NULL)',
+            )
+            ..execute(
+              "INSERT INTO outbox VALUES ('01B', 'x', 1, '{}', 0, NULL, 's')",
+            )
+            ..userVersion = 2;
+        },
+      ),
+    );
+
+    final row = await db.select(db.outbox).getSingle();
+    expect(row.staffId, 's');
+    expect(row.rejectedReason, isNull);
+    await db.close();
+  });
 }

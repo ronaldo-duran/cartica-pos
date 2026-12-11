@@ -5,6 +5,7 @@ import '../features/menu/menu_repository.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../money/cop.dart';
+import 'sync_status_bar.dart';
 
 final menuProvider = FutureProvider.autoDispose<List<MenuCategory>>(
   (ref) => ref.watch(menuRepositoryProvider).load(),
@@ -21,6 +22,7 @@ class MenuScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final menu = ref.watch(menuProvider);
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: SyncStatusBar()),
       appBar: AppBar(title: const Text('Carta y agotados')),
       body: switch (menu) {
         AsyncData(:final value) when value.isEmpty => const Center(
