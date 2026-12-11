@@ -4,6 +4,7 @@ import 'dart:math';
 
 import '../../core/clock.dart';
 import '../auth/pin_authenticator.dart';
+import '../breb/sms_parser.dart';
 import '../menu/menu_repository.dart';
 import '../orders/order_math.dart';
 import '../orders/order_repository.dart';
@@ -42,6 +43,7 @@ class LanApi {
     required this.store,
     required this.onSent,
     required this.onBillRequested,
+    this.onSms,
     this.clock = systemClock,
     Random? random,
   }) : _random = random ?? Random.secure();
@@ -61,6 +63,9 @@ class LanApi {
 
   /// Pidieron la cuenta: la caja imprime la precuenta (RF-012-05).
   final void Function(OrderView order) onBillRequested;
+
+  /// Un celular paso un SMS de pago; true si confirmo un cobro (RF-014-05).
+  final Future<bool> Function(BrebSms sms)? onSms;
 
   final _sessions = <String, _Session>{};
   Future<void> _queue = Future.value();
@@ -86,6 +91,17 @@ class LanApi {
       }
       if (method == 'POST' && path == '/v1/session') {
         return await _signIn(deviceId!, json);
+      }
+      if (method == 'GET' && path == '/v1/breb') {
+        final config = await menu.brebConfig();
+        return LanResponse(200, {
+          'breb': config == null
+              ? null
+              : {'senders': config.senders, 'phrase': config.phrase},
+        });
+      }
+      if (method == 'POST' && path == '/v1/sms') {
+        return await _sms(json);
       }
       final session = _session(headers[headerSession], deviceId!);
       if (session == null) {
@@ -148,6 +164,32 @@ class LanApi {
     } on FormatException catch (e) {
       return _error(400, 'bad_request', e.message);
     }
+  }
+
+  /// Un SMS de pago que reenvia un celular emparejado. La caja vuelve a
+  /// revisar el remitente con su propia lista (RF-014-06).
+  Future<LanResponse> _sms(Map<String, Object?> json) async {
+    final amount = json['amount'];
+    final reference = json['reference_last4'];
+    final receivedAt = DateTime.tryParse(_text(json, 'received_at'));
+    if (amount is! int ||
+        amount <= 0 ||
+        receivedAt == null ||
+        (reference != null && (reference is! String || reference.length > 4))) {
+      throw const FormatException('SMS invalido.');
+    }
+    final sms = BrebSms(
+      sender: BrebSmsParser.normalizeSender(_text(json, 'sender')),
+      amount: amount,
+      receivedAt: receivedAt.toUtc(),
+      reference: reference as String?,
+    );
+    final matched = await _serial(
+      () async => LanResponse(200, {
+        'matched': await (onSms?.call(sms) ?? Future.value(false)),
+      }),
+    );
+    return matched;
   }
 
   /// Cierra las sesiones de un equipo que el dueno quito.

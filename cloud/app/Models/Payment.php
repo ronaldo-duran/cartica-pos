@@ -20,6 +20,10 @@ use Illuminate\Support\Carbon;
  * @property string $shift_id
  * @property PaymentMethod $method
  * @property int $amount
+ * @property string|null $confirmation
+ * @property string|null $sms_sender
+ * @property Carbon|null $sms_received_at
+ * @property string|null $sms_reference
  * @property Carbon $paid_at
  */
 class Payment extends Model
@@ -38,6 +42,10 @@ class Payment extends Model
         'shift_id',
         'method',
         'amount',
+        'confirmation',
+        'sms_sender',
+        'sms_received_at',
+        'sms_reference',
         'paid_at',
     ];
 
@@ -58,6 +66,7 @@ class Payment extends Model
             'method' => PaymentMethod::class,
             'amount' => 'integer',
             'paid_at' => 'datetime',
+            'sms_received_at' => 'datetime',
         ];
     }
 }

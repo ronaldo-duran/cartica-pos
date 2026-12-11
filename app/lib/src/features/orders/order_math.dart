@@ -83,6 +83,7 @@ class Settlement {
     required this.transfer,
     required this.card,
     required this.cashTendered,
+    this.breb = 0,
   });
 
   final int total;
@@ -90,7 +91,10 @@ class Settlement {
   final int card;
   final int cashTendered;
 
-  int get nonCash => transfer + card;
+  /// Bre-B (spec 014).
+  final int breb;
+
+  int get nonCash => transfer + card + breb;
 
   /// Efectivo que queda en la caja por este pedido.
   int get cash {
@@ -102,11 +106,11 @@ class Settlement {
 
   /// Por que no se puede cobrar, o null si se puede.
   String? get problem {
-    if (transfer < 0 || card < 0 || cashTendered < 0) {
+    if (transfer < 0 || card < 0 || breb < 0 || cashTendered < 0) {
       return 'Los valores no pueden ser negativos.';
     }
     if (nonCash > total) {
-      return 'Transferencia y datafono pasan del total.';
+      return 'Transferencia, datafono y Bre-B pasan del total.';
     }
     if (cashTendered < cash) {
       return 'Falta efectivo para cubrir el total.';

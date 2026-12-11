@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Support\Menu\MenuVersion;
 use App\Support\Photos\PhotoStore;
 use Database\Factories\MerchantFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,10 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
  * @property string $timezone
  * @property int $menu_version
  * @property string|null $logo_path
+ * @property string|null $breb_key
+ * @property string|null $breb_qr_path
+ * @property list<string>|null $breb_senders
+ * @property string|null $breb_phrase
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  */
@@ -50,16 +55,49 @@ class Merchant extends Model implements AuditableContract
         'phone',
         'timezone',
         'logo_path',
+        'breb_key',
+        'breb_qr_path',
+        'breb_senders',
+        'breb_phrase',
     ];
+
+    /**
+     * Sin remitentes es null, no una lista vacia: guardar el formulario sin
+     * tocarlos no cambia nada.
+     *
+     * @return Attribute<list<string>|null, list<string>|null>
+     */
+    protected function brebSenders(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?array $value): ?string => $value === null || $value === [] ? null : (string) json_encode(array_values($value)),
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'breb_senders' => 'array',
+        ];
+    }
 
     protected static function booted(): void
     {
         // El logo viaja a Cartica con la carta (PA-002-01): sube la version
         // para que salga.
         static::updated(static function (Merchant $merchant): void {
-            if ($merchant->wasChanged('logo_path')) {
-                $old = $merchant->getOriginal('logo_path');
-                PhotoStore::delete(is_string($old) ? $old : null);
+            // El logo viaja a Cartica y los datos de Bre-B a las cajas (spec
+            // 014), los dos con la carta: una sola subida de version.
+            foreach (['logo_path', 'breb_qr_path'] as $image) {
+                if ($merchant->wasChanged($image)) {
+                    $old = $merchant->getOriginal($image);
+                    PhotoStore::delete(is_string($old) ? $old : null);
+                }
+            }
+            if ($merchant->wasChanged(['logo_path', 'breb_key', 'breb_qr_path', 'breb_senders', 'breb_phrase'])) {
                 MenuVersion::bump($merchant->id);
             }
         });

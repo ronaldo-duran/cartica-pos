@@ -61,6 +61,52 @@ final class PhotoStore
         return $path;
     }
 
+    /**
+     * QR del comercio (RF-014-01): se recodifica a PNG sin perdida para que
+     * siga leyendose, de maximo 600 px.
+     */
+    public static function storeQr(UploadedFile $file, string $field = 'breb_qr_path'): string
+    {
+        $bytes = $file->getSize() > 0 && $file->getSize() <= 2 * 1024 * 1024 ? (string) file_get_contents($file->getRealPath()) : '';
+        $size = $bytes === '' ? false : @getimagesizefromstring($bytes);
+
+        if ($size === false || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $size[0] * $size[1] > self::MAX_SOURCE_PIXELS) {
+            throw ValidationException::withMessages([$field => 'Sube la imagen del QR en PNG, JPG o WebP de hasta 2 MB.']);
+        }
+
+        $source = @imagecreatefromstring($bytes);
+        if (! $source instanceof GdImage) {
+            throw ValidationException::withMessages([$field => 'No se pudo leer la imagen del QR.']);
+        }
+
+        $side = max(imagesx($source), imagesy($source));
+        if ($side > 600) {
+            $scaled = imagescale($source, (int) round(imagesx($source) * 600 / $side), -1, IMG_NEAREST_NEIGHBOUR);
+            $source = $scaled instanceof GdImage ? $scaled : $source;
+        }
+
+        ob_start();
+        imagepng($source, null, 9);
+        $png = (string) ob_get_clean();
+
+        $path = 'breb/'.Str::lower((string) Str::ulid()).'.png';
+        Storage::disk(self::DISK)->put($path, $png);
+
+        return $path;
+    }
+
+    /**
+     * El QR como data URI para que la caja lo muestre sin internet.
+     */
+    public static function dataUri(?string $path): ?string
+    {
+        if ($path === null || ! Storage::disk(self::DISK)->exists($path)) {
+            return null;
+        }
+
+        return 'data:image/png;base64,'.base64_encode((string) Storage::disk(self::DISK)->get($path));
+    }
+
     public static function url(?string $path): ?string
     {
         return $path === null ? null : Storage::disk(self::DISK)->url($path);

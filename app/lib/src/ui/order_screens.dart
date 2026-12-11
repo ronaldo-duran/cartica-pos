@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api/floor_models.dart';
+import '../features/breb/breb_waiter.dart';
 import '../features/menu/menu_repository.dart';
 import '../features/orders/order_math.dart';
 import '../features/orders/order_repository.dart';
@@ -10,6 +11,7 @@ import '../features/printing/print_service.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../money/cop.dart';
+import 'breb_screens.dart';
 import 'floor_plan.dart';
 import 'menu_screen.dart';
 import 'print_feedback.dart';
@@ -857,12 +859,13 @@ class PayScreen extends ConsumerStatefulWidget {
 class _PayState extends ConsumerState<PayScreen> {
   final _transfer = TextEditingController(text: '0');
   final _card = TextEditingController(text: '0');
+  final _breb = TextEditingController(text: '0');
   late final _cash = TextEditingController(text: widget.order.total.toString());
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_transfer, _card, _cash]) {
+    for (final c in [_transfer, _card, _breb, _cash]) {
       c.dispose();
     }
     super.dispose();
@@ -872,7 +875,8 @@ class _PayState extends ConsumerState<PayScreen> {
     final transfer = parseCop(_transfer.text);
     final card = parseCop(_card.text);
     final cash = parseCop(_cash.text);
-    if (transfer == null || card == null || cash == null) {
+    final breb = parseCop(_breb.text);
+    if (transfer == null || card == null || cash == null || breb == null) {
       return null;
     }
     return Settlement(
@@ -880,6 +884,7 @@ class _PayState extends ConsumerState<PayScreen> {
       transfer: transfer,
       card: card,
       cashTendered: cash,
+      breb: breb,
     );
   }
 
@@ -887,6 +892,10 @@ class _PayState extends ConsumerState<PayScreen> {
     final s = _settlement;
     if (s == null) {
       setState(() => _error = 'Escribe valores en pesos, sin decimales.');
+      return;
+    }
+    if (s.breb > 0) {
+      await _waitBreb(s);
       return;
     }
     final unsent = widget.order.lines.where((l) => !l.sent).toList();
@@ -918,15 +927,63 @@ class _PayState extends ConsumerState<PayScreen> {
     }
   }
 
+  var _cashEdited = false;
+
+  /// Mientras el cajero no toque el efectivo, se propone lo que falta.
+  void _suggestCash(TextEditingController changed) {
+    if (identical(changed, _cash)) {
+      _cashEdited = true;
+      return;
+    }
+    if (_cashEdited) {
+      return;
+    }
+    final rest =
+        widget.order.total -
+        [
+          _transfer,
+          _card,
+          _breb,
+        ].fold<int>(0, (sum, c) => sum + (parseCop(c.text) ?? 0));
+    _cash.text = (rest < 0 ? 0 : rest).toString();
+  }
+
+  /// Bre-B espera el SMS del banco antes de cobrar (RF-014-02).
+  Future<void> _waitBreb(Settlement s) async {
+    final problem = s.problem;
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    final wait = ref
+        .read(brebWaiterProvider.notifier)
+        .start(
+          staff: widget.staff,
+          order: widget.order,
+          amount: s.breb,
+          transfer: s.transfer,
+          card: s.card,
+          cashTendered: s.cashTendered,
+        );
+    final paid = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => BrebWaitScreen(waitId: wait.id)),
+    );
+    if ((paid ?? false) && mounted) {
+      _toast(context, 'Cobrado. Vueltas: ${formatCop(s.change)}');
+      Navigator.of(context).pop(true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = _settlement;
+    final breb = ref.watch(brebConfigProvider).value;
     Widget field(String key, String label, TextEditingController c) =>
         TextField(
           key: Key(key),
           controller: c,
           keyboardType: TextInputType.number,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() => _suggestCash(c)),
           decoration: InputDecoration(labelText: label, prefixText: r'$ '),
         );
     return Scaffold(
@@ -940,6 +997,7 @@ class _PayState extends ConsumerState<PayScreen> {
           ),
           field('pay-transfer', 'Transferencia', _transfer),
           field('pay-card', 'Datafono', _card),
+          if (breb != null) field('pay-breb', 'Bre-B', _breb),
           field('pay-cash', 'Efectivo recibido', _cash),
           const SizedBox(height: 12),
           if (s != null && s.problem == null)

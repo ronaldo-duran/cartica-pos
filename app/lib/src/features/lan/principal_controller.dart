@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/db/database.dart';
+import '../breb/breb_waiter.dart';
+import '../breb/sms_parser.dart';
 import '../printing/print_service.dart';
 import '../session/providers.dart';
 import 'device_registry.dart';
@@ -116,6 +118,7 @@ class PrincipalController extends Notifier<PrincipalState> {
           unawaited(print.printBatch(order, batch).then(_failed)),
       onBillRequested: (order) =>
           unawaited(print.printPreBill(order).then(_failed)),
+      onSms: receiveSms,
     );
     final server = _server ??= LanServer(api);
     try {
@@ -170,6 +173,15 @@ class PrincipalController extends Notifier<PrincipalState> {
       again.addAll(await f.retry());
     }
     state = state.copyWith(failures: again);
+  }
+
+  /// Un SMS que paso un celular emparejado (RF-014-05, RF-014-06).
+  Future<bool> receiveSms(BrebSms sms) async {
+    final config = await ref.read(menuRepositoryProvider).brebConfig();
+    if (config == null || !BrebSmsParser(config).senderAllowed(sms.sender)) {
+      return false;
+    }
+    return await ref.read(brebWaiterProvider.notifier).receive(sms) != null;
   }
 
   void dismissFailures() => state = state.copyWith(failures: const []);

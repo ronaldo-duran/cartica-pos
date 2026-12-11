@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/orders/order_math.dart';
+import '../features/orders/order_repository.dart' show brebSplit;
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../features/shift/shift_repository.dart';
@@ -327,6 +328,7 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
     for (final m in PaymentMethod.values) m: TextEditingController(),
   };
   ShiftSummary? _summary;
+  ({int sms, int manual})? _breb;
   ShiftClosing? _closing;
   String? _error;
 
@@ -340,11 +342,13 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
     final summary = await ref
         .read(shiftRepositoryProvider)
         .summary(widget.shiftId);
+    final breb = await brebSplit(ref.read(databaseProvider), widget.shiftId);
     if (!mounted) {
       return;
     }
     setState(() {
       _summary = summary;
+      _breb = breb;
       // Transferencias y datafono se verifican contra el extracto: se
       // proponen igual a lo esperado.
       for (final m in PaymentMethod.values.skip(1)) {
@@ -433,6 +437,12 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
                 Text('Entradas: ${formatCop(summary.cashIn)}'),
                 Text('Salidas: ${formatCop(summary.cashOut)}'),
                 Text('Ventas: ${formatCop(summary.totalSales)}'),
+                if (_breb case (:final sms, :final manual)
+                    when sms + manual > 0)
+                  Text(
+                    'Bre-B: $sms por SMS · $manual a mano',
+                    key: const Key('close-breb-split'),
+                  ),
                 const Divider(),
                 if (closing == null) ...[
                   for (final m in PaymentMethod.values)

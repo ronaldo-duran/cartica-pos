@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/breb/sms_reader.dart';
 import '../features/lan/principal_controller.dart';
 import '../features/session/local_store.dart';
 import '../features/session/session_controller.dart';
+import 'breb_screens.dart';
 import 'menu_screen.dart';
 import 'principal_screen.dart';
 import 'printers_screen.dart';
@@ -30,6 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     // Si el dueno la dejo como principal, vuelve a recibir meseros.
     unawaited(ref.read(principalProvider.notifier).restore());
+    unawaited(ref.read(smsReaderProvider.notifier).restore());
   }
 
   @override
@@ -73,6 +76,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           const UpdateBanner(),
           PrincipalFailuresBanner(staff: staff),
+          const BrebWaitsBanner(),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -97,6 +101,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
+                    if (staff.role == 'owner')
+                      const SmsReaderSwitch(forwarding: false),
                   ],
                 ),
               ),

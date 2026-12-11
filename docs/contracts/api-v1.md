@@ -86,6 +86,9 @@ Notas:
   activas y elementos fijos (`wall`, `bar`, `door`, `kitchen`, `restroom`,
   `plant`), en celdas de la cuadricula. Lista vacia si el comercio no lo
   armo. El nombre de la mesa es el `table_label` del pedido.
+- `breb` (spec 014) trae la llave, el QR como `data:image/png;base64,...`,
+  los remitentes permitidos del SMS y la frase propia; es `null` si el
+  comercio no cobra por Bre-B. Cambiarlo en el panel sube la version.
 
 ### `POST /api/v1/events` (spec 004)
 
@@ -120,13 +123,13 @@ en la caja, o `null`) y `payload`.
 | `product.availability_changed` | `product_id`, `is_sold_out` | Gana el cambio mas reciente contra `sold_out_changed_at` | 002 |
 | `shift.opened` | `shift_id`, `opening_cash` | Crea el turno; rechaza `shift_exists` o `shift_already_open` | 006 |
 | `cash.moved` | `shift_id`, `movement_id`, `direction` (`in` o `out`), `amount`, `reason` | Guarda el movimiento; rechaza `unknown_shift` o `shift_closed` | 006 |
-| `shift.closed` | `shift_id`, `counted` (por medio: `cash`, `transfer`, `card`), `expected` | Guarda lo contado; lo esperado lo recalcula la nube | 006 |
+| `shift.closed` | `shift_id`, `counted` (por medio: `cash`, `transfer`, `card`, `breb`), `expected` | Guarda lo contado; lo esperado lo recalcula la nube | 006 |
 | `order.created` | `order_id`, `number`, `sequence`, `shift_id`, `kind` (`table`, `counter`, `takeout`, `delivery`), `table_label`, `customer` (`name`, `phone`, `address`), `delivery_fee` | Crea el pedido; rechaza `order_exists`, `sequence_taken`, `unknown_shift` | 003 |
 | `order.item_added` | `order_id`, `item_id`, `batch`, `product_id`, `name`, `unit_price`, `quantity`, `modifiers` (`option_id`, `name`, `price`), `note`, `station_id` | Agrega el item; la nube recalcula el valor de la linea | 003 |
 | `order.item_removed` | `order_id`, `item_id`, `was_sent`, `reason` (obligatorio si `was_sent`) | Marca el item quitado o anulado | 003, 006 |
 | `order.sent` | `order_id`, `batch`, `item_ids` | Marca la tanda como enviada a cocina | 003, 005 |
 | `order.discount_applied` | `order_id`, `kind` (`amount` o `percent`), `value`, `amount`, `reason` | Solo el dueno; rechaza `not_allowed` | 003 |
-| `order.paid` | `order_id`, `shift_id`, `total`, `payments` (`method`, `amount`), `cash_tendered`, `change` | Los pagos deben sumar el total (`payment_mismatch`); el efectivo va sin vueltas | 003 |
+| `order.paid` | `order_id`, `shift_id`, `total`, `payments` (`method`: `cash`, `transfer`, `card` o `breb`; `amount`; en `breb`, `confirmation` `sms` o `manual` y `sms` con `sender`, `received_at` y `reference_last4`), `cash_tendered`, `change` | Los pagos deben sumar el total (`payment_mismatch`); el efectivo va sin vueltas | 003, 014 |
 | `order.voided` | `order_id`, `was_paid`, `reason` | Un cobrado solo lo anula el dueno; los pagos dejan de sumar | 003, 006 |
 | `order.carried_over` | `order_id`, `from_shift_id` | El pedido queda sin turno; el siguiente `shift.opened` de la caja lo adopta | 006 |
 | `order.bill_requested` | `order_id` | Marca la cuenta pedida; un `order.item_added` posterior la quita | 012 |

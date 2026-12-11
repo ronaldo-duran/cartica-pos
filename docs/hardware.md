@@ -48,6 +48,18 @@ real con el piloto (spec 005, T-005-11).
 - Una impresora por estacion (Parrilla, Bar, Cocina) en la misma red, y
   una de tickets en la caja para la precuenta y el ticket.
 
+## Cobro con Bre-B por SMS (spec 014)
+
+- El SMS del banco lo lee un **Android con la SIM** del numero que tiene
+  registrado el banco del comercio. Puede ser la caja (si es Android) o un
+  celular emparejado con la caja principal que se queda en el local, con
+  la app abierta y cargando.
+- El permiso de SMS se pide al activar el interruptor. Algunos Android
+  (Xiaomi, Huawei) cierran apps en segundo plano: hay que dejar Cartica POS
+  sin restriccion de bateria.
+- En el panel van los remitentes del banco tal como aparecen en el SMS
+  (por ejemplo un codigo corto de 5 digitos).
+
 ## Modelos probados (RF-010-08)
 
 Se llena con el piloto (T-005-11, T-010-08). Una fila por equipo probado.

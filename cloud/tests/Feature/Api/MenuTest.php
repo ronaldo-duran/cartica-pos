@@ -33,6 +33,7 @@ it('entrega la carta completa con la forma del contrato', function (): void {
     $product->update(['is_sold_out' => false, 'sold_out_changed_at' => now()]);
     $product->modifierGroups()->attach($group->id);
     app(App\Support\Tenancy\Tenant::class)->forget();
+    $this->merchant->update(['breb_key' => '@asaderodeejemplo', 'breb_senders' => ['85954']]);
     App\Support\Floor\FloorLayout::save($this->merchant->id, ['areas' => [[
         'name' => 'Salon', 'width' => 20, 'height' => 14,
         'tables' => [['name' => '4', 'seats' => 4, 'shape' => 'round', 'x' => 2, 'y' => 3, 'width' => 2, 'height' => 2, 'is_active' => true]],

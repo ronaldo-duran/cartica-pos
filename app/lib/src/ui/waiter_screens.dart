@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api/floor_models.dart';
 import '../data/api/menu_models.dart';
+import '../features/breb/sms_reader.dart';
 import '../features/lan/lan_client.dart';
 import '../features/lan/lan_protocol.dart';
 import '../features/lan/principal_controller.dart';
@@ -15,6 +16,7 @@ import '../features/orders/order_repository.dart';
 import '../features/session/providers.dart';
 import '../features/session/session_controller.dart';
 import '../money/cop.dart';
+import 'breb_screens.dart';
 import 'floor_plan.dart';
 import 'menu_screen.dart';
 import 'order_screens.dart' show ItemChoice, ItemDialog, askText;
@@ -148,6 +150,12 @@ class _WaiterGateState extends ConsumerState<WaiterGate> {
   var _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(smsReaderProvider.notifier).restore());
+  }
+
+  @override
   void dispose() {
     _pin.dispose();
     super.dispose();
@@ -243,6 +251,7 @@ class _WaiterGateState extends ConsumerState<WaiterGate> {
                     ref.read(sessionProvider.notifier).unpairWaiter(),
                 child: const Text('Desemparejar este celular'),
               ),
+              const SmsReaderSwitch(forwarding: true),
             ],
           ),
         ),

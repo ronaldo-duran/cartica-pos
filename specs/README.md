@@ -40,7 +40,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [011-caja-principal](./011-caja-principal/spec.md) | Caja principal en la red local: los celulares le mandan los pedidos | 2 | Implementada |
 | [012-meseros-con-celular](./012-meseros-con-celular/spec.md) | Pedido desde la mesa y cuenta pedida | 2 | Implementada |
 | [013-pedidos-de-cartica-a-la-caja](./013-pedidos-de-cartica-a-la-caja/spec.md) | Pedidos de la carta digital en la caja | 2 | Idea |
-| [014-cobro-breb-por-sms](./014-cobro-breb-por-sms/spec.md) | Cobro por QR Bre-B confirmado con el SMS del banco | 3 | Aprobada |
+| [014-cobro-breb-por-sms](./014-cobro-breb-por-sms/spec.md) | Cobro por QR Bre-B confirmado con el SMS del banco | 3 | Implementada |
 | [015-facturacion-electronica-dian](./015-facturacion-electronica-dian/spec.md) | Factura electronica con proveedor autorizado | 3 | Idea |
 | [016-inventario-basico](./016-inventario-basico/spec.md) | Existencias y recetas simples | 3 | Aprobada |
 | [017-plano-del-restaurante](./017-plano-del-restaurante/spec.md) | Salones y mesas dibujados en el panel | 2 | Implementada |
