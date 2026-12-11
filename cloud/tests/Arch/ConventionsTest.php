@@ -64,3 +64,7 @@ it('no usa SQL crudo fuera de app/Support/Database', function (string $file): vo
 it('declara finales las acciones', function (string $file): void {
     expect(file_get_contents(CLOUD_ROOT.'/'.$file))->toMatch('/^final (readonly )?class /m');
 })->with(fn (): array => php_files_in(['app/Actions']));
+
+it('no guarda dinero con decimales en la base (RNF-002-02)', function (string $file): void {
+    expect(file_get_contents(CLOUD_ROOT.'/'.$file))->not->toMatch('/->(float|double|decimal|unsignedDecimal)\(/');
+})->with(fn (): array => php_files_in(['database/migrations']));

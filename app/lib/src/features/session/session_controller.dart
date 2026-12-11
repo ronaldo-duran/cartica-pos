@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/api/api_errors.dart';
 import 'local_store.dart';
 import 'providers.dart';
 
@@ -68,12 +69,35 @@ class SessionController extends AsyncNotifier<SessionState> {
   Future<void> link(String code) async {
     await ref.read(linkServiceProvider).link(code);
     state = AsyncData(await _fromStore());
+    unawaited(refresh());
   }
 
   /// Refresca el comercio y las personas en segundo plano. Si la caja fue
   /// revocada, saca a quien este adentro.
+  ///
+  /// Tambien trae la carta si cambio (RF-002-07). La caja llama esto al
+  /// arrancar y cada minuto.
   Future<void> refresh() async {
-    final result = await ref.read(linkServiceProvider).refresh();
+    LinkState result;
+    try {
+      result = await ref.read(linkServiceProvider).refresh();
+    } on ApiException {
+      // Error de la nube: se reintenta en la proxima vuelta.
+      return;
+    }
+    if (result == LinkState.linked) {
+      try {
+        await ref.read(menuSyncProvider).sync();
+      } on ApiUnauthenticated {
+        await ref.read(localStoreProvider).setLinkState(LinkState.revoked);
+        result = LinkState.revoked;
+      } on ApiRegisterRevoked {
+        await ref.read(localStoreProvider).setLinkState(LinkState.revoked);
+        result = LinkState.revoked;
+      } on ApiException {
+        // Error de la nube: se reintenta en la proxima vuelta.
+      }
+    }
     if (result == LinkState.revoked) {
       state = AsyncData(await _fromStore());
     }

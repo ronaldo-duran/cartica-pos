@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/session/local_store.dart';
 import '../features/session/session_controller.dart';
+import 'menu_screen.dart';
 
 /// Inicio de la caja con una persona adentro. La venta llega con la spec 003.
 class HomeScreen extends ConsumerWidget {
@@ -26,9 +27,25 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: Center(
-        child: Text(
-          'Hola, ${staff.name}. La caja esta lista.',
-          key: const Key('welcome'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Hola, ${staff.name}. La caja esta lista.',
+              key: const Key('welcome'),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const Key('open-menu'),
+              icon: const Icon(Icons.restaurant_menu),
+              label: const Text('Carta y agotados'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MenuScreen(staff: staff),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

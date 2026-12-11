@@ -1,0 +1,35 @@
+{
+  "version": 12,
+  "changed": true,
+  "stations": [
+    { "id": "01JF0000000000000000000010", "name": "Cocina" }
+  ],
+  "categories": [
+    { "id": "01JF0000000000000000000011", "name": "Fritos", "position": 0 }
+  ],
+  "products": [
+    {
+      "id": "01JF0000000000000000000012",
+      "category_id": "01JF0000000000000000000011",
+      "station_id": "01JF0000000000000000000010",
+      "name": "Empanada",
+      "description": "De carne, con aji",
+      "price": 2500,
+      "position": 0,
+      "is_sold_out": false,
+      "sold_out_changed_at": "2026-12-11T15:30:00Z",
+      "modifier_group_ids": ["01JF0000000000000000000013"]
+    }
+  ],
+  "modifier_groups": [
+    {
+      "id": "01JF0000000000000000000013",
+      "name": "Salsas",
+      "min_choices": 0,
+      "max_choices": 2,
+      "options": [
+        { "id": "01JF0000000000000000000014", "name": "Aji", "price": 0 }
+      ]
+    }
+  ]
+}

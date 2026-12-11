@@ -1,6 +1,6 @@
 # 002 · Carta en la nube y en la caja
 
-- **Estado:** Borrador
+- **Estado:** Implementada (salvo RF-002-10 y RF-002-11, que pasan a la spec 008)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 001, ADR 0002, 0004
@@ -64,8 +64,8 @@ venderlo, aun sin internet.
 | RF-002-07 | La caja revisa la carta al arrancar, al volver la conexion y cada minuto mientras esta en linea. | HU-002-03 | Alta |
 | RF-002-08 | Un producto desactivado o borrado en la nube desaparece de la caja; los pedidos viejos lo siguen mostrando con su nombre y precio de ese momento. | HU-002-03 | Alta |
 | RF-002-09 | La caja marca un producto agotado o disponible con o sin internet; se guarda como evento y al sincronizar gana el mas reciente. | HU-002-04 | Alta |
-| RF-002-10 | El dueno importa una vez la carta de Cartica pegando el token que genera alla; se traen categorias, productos, adicionales y precios. | HU-002-02 | Media |
-| RF-002-11 | La importacion no duplica: si se repite, avisa que la carta ya fue importada. | HU-002-02 | Media |
+| RF-002-10 | El dueno importa una vez la carta de Cartica pegando el token que genera alla; se traen categorias, productos, adicionales y precios. **Se implementa en la spec 008**, junto con la API de Cartica que la hace posible. | HU-002-02 | Media |
+| RF-002-11 | La importacion no duplica: si se repite, avisa que la carta ya fue importada. **Spec 008.** | HU-002-02 | Media |
 
 ## 5. Requisitos no funcionales
 
@@ -113,10 +113,26 @@ venderlo, aun sin internet.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-002-01 | ¿Las fotos de producto se suben en el POS y viajan a Cartica, o se siguen subiendo en Cartica? La caja no las necesita para vender. | Ronaldo | Abierta |
-| PA-002-02 | ¿Se necesitan estaciones de destino distintas a cocina desde la fase 1 (bar, parrilla)? | Ronaldo, con el piloto | Abierta |
+| PA-002-01 | ¿Las fotos de producto se suben en el POS y viajan a Cartica, o se siguen subiendo en Cartica? La caja no las necesita para vender. | Ronaldo | Resuelta 2026-12-11 (recomendado): se suben en el panel del POS y viajan a Cartica. Se construyen con la spec 008, que es quien las usa; el logo del comercio va con ellas |
+| PA-002-02 | ¿Se necesitan estaciones de destino distintas a cocina desde la fase 1 (bar, parrilla)? | Ronaldo, con el piloto | Resuelta 2026-12-11 (recomendado): cada comercio crea sus estaciones; la cuenta nace con "Cocina". Un producto sin estacion no genera comanda |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- La caja no pide diferencias sino la carta **completa** cuando su version
+  quedo atras. 300 productos pesan unos 100 KB y asi se aplica todo o nada
+  sin logica de mezcla (CA-002-02).
+- "Al volver la conexion" (RF-002-07) se cumple con la vuelta de cada minuto:
+  la primera vuelta con red trae la carta. No se agrega un paquete para
+  detectar la red.
+- El agotado marcado en la caja se guarda como cambio local mas el evento
+  `product.availability_changed` en la misma transaccion. La nube lo aplica
+  cuando llegue la spec 004 (subida de eventos). Gana el cambio mas reciente
+  segun la hora de cada lado; la correccion por el desfase del reloj de la
+  caja llega con la spec 004 (RF-004-05).
+- Importar la carta de Cartica (RF-002-10, RF-002-11) pasa a la spec 008:
+  necesita una API en Cartica que hoy no existe.
+
+## 11. Referencias
 
 - ADR 0002 (carta por versiones), ADR 0004 (la carta nace en el POS).
 - Spec 008 (publicar en Cartica).
