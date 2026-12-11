@@ -195,6 +195,10 @@ class Orders extends Table {
   DateTimeColumn get paidAt => dateTime().nullable()();
   TextColumn get voidReason => text().nullable()();
 
+  /// Efectivo que entrego el cliente, para reimprimir el ticket (spec 005;
+  /// desde la version 6 del esquema).
+  IntColumn get cashTendered => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -262,7 +266,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -293,6 +297,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(orders);
         await m.createTable(orderItems);
         await m.createTable(payments);
+      }
+      if (from == 5) {
+        await m.addColumn(orders, orders.cashTendered);
       }
     },
     beforeOpen: (details) async {

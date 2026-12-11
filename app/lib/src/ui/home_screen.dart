@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/session/local_store.dart';
 import '../features/session/session_controller.dart';
 import 'menu_screen.dart';
+import 'printers_screen.dart';
 import 'shift_screens.dart';
 import 'sync_status_bar.dart';
 
@@ -20,6 +21,15 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text('${info.merchantName} · ${info.registerName}'),
         actions: [
+          if (staff.role == 'owner')
+            IconButton(
+              key: const Key('open-printers'),
+              tooltip: 'Impresoras',
+              icon: const Icon(Icons.print),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const PrintersScreen()),
+              ),
+            ),
           IconButton(
             key: const Key('sign-out'),
             tooltip: 'Salir',

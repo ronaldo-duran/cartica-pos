@@ -4958,6 +4958,17 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cashTenderedMeta = const VerificationMeta(
+    'cashTendered',
+  );
+  @override
+  late final GeneratedColumn<int> cashTendered = GeneratedColumn<int>(
+    'cash_tendered',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4977,6 +4988,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     createdAt,
     paidAt,
     voidReason,
+    cashTendered,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5118,6 +5130,15 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         voidReason.isAcceptableOrUnknown(data['void_reason']!, _voidReasonMeta),
       );
     }
+    if (data.containsKey('cash_tendered')) {
+      context.handle(
+        _cashTenderedMeta,
+        cashTendered.isAcceptableOrUnknown(
+          data['cash_tendered']!,
+          _cashTenderedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5195,6 +5216,10 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         DriftSqlType.string,
         data['${effectivePrefix}void_reason'],
       ),
+      cashTendered: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_tendered'],
+      ),
     );
   }
 
@@ -5225,6 +5250,10 @@ class Order extends DataClass implements Insertable<Order> {
   final DateTime createdAt;
   final DateTime? paidAt;
   final String? voidReason;
+
+  /// Efectivo que entrego el cliente, para reimprimir el ticket (spec 005;
+  /// desde la version 6 del esquema).
+  final int? cashTendered;
   const Order({
     required this.id,
     required this.number,
@@ -5243,6 +5272,7 @@ class Order extends DataClass implements Insertable<Order> {
     required this.createdAt,
     this.paidAt,
     this.voidReason,
+    this.cashTendered,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5279,6 +5309,9 @@ class Order extends DataClass implements Insertable<Order> {
     }
     if (!nullToAbsent || voidReason != null) {
       map['void_reason'] = Variable<String>(voidReason);
+    }
+    if (!nullToAbsent || cashTendered != null) {
+      map['cash_tendered'] = Variable<int>(cashTendered);
     }
     return map;
   }
@@ -5318,6 +5351,9 @@ class Order extends DataClass implements Insertable<Order> {
       voidReason: voidReason == null && nullToAbsent
           ? const Value.absent()
           : Value(voidReason),
+      cashTendered: cashTendered == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cashTendered),
     );
   }
 
@@ -5344,6 +5380,7 @@ class Order extends DataClass implements Insertable<Order> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       paidAt: serializer.fromJson<DateTime?>(json['paidAt']),
       voidReason: serializer.fromJson<String?>(json['voidReason']),
+      cashTendered: serializer.fromJson<int?>(json['cashTendered']),
     );
   }
   @override
@@ -5367,6 +5404,7 @@ class Order extends DataClass implements Insertable<Order> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'paidAt': serializer.toJson<DateTime?>(paidAt),
       'voidReason': serializer.toJson<String?>(voidReason),
+      'cashTendered': serializer.toJson<int?>(cashTendered),
     };
   }
 
@@ -5388,6 +5426,7 @@ class Order extends DataClass implements Insertable<Order> {
     DateTime? createdAt,
     Value<DateTime?> paidAt = const Value.absent(),
     Value<String?> voidReason = const Value.absent(),
+    Value<int?> cashTendered = const Value.absent(),
   }) => Order(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -5412,6 +5451,7 @@ class Order extends DataClass implements Insertable<Order> {
     createdAt: createdAt ?? this.createdAt,
     paidAt: paidAt.present ? paidAt.value : this.paidAt,
     voidReason: voidReason.present ? voidReason.value : this.voidReason,
+    cashTendered: cashTendered.present ? cashTendered.value : this.cashTendered,
   );
   Order copyWithCompanion(OrdersCompanion data) {
     return Order(
@@ -5446,6 +5486,9 @@ class Order extends DataClass implements Insertable<Order> {
       voidReason: data.voidReason.present
           ? data.voidReason.value
           : this.voidReason,
+      cashTendered: data.cashTendered.present
+          ? data.cashTendered.value
+          : this.cashTendered,
     );
   }
 
@@ -5468,7 +5511,8 @@ class Order extends DataClass implements Insertable<Order> {
           ..write('createdBy: $createdBy, ')
           ..write('createdAt: $createdAt, ')
           ..write('paidAt: $paidAt, ')
-          ..write('voidReason: $voidReason')
+          ..write('voidReason: $voidReason, ')
+          ..write('cashTendered: $cashTendered')
           ..write(')'))
         .toString();
   }
@@ -5492,6 +5536,7 @@ class Order extends DataClass implements Insertable<Order> {
     createdAt,
     paidAt,
     voidReason,
+    cashTendered,
   );
   @override
   bool operator ==(Object other) =>
@@ -5513,7 +5558,8 @@ class Order extends DataClass implements Insertable<Order> {
           other.createdBy == this.createdBy &&
           other.createdAt == this.createdAt &&
           other.paidAt == this.paidAt &&
-          other.voidReason == this.voidReason);
+          other.voidReason == this.voidReason &&
+          other.cashTendered == this.cashTendered);
 }
 
 class OrdersCompanion extends UpdateCompanion<Order> {
@@ -5534,6 +5580,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> paidAt;
   final Value<String?> voidReason;
+  final Value<int?> cashTendered;
   final Value<int> rowid;
   const OrdersCompanion({
     this.id = const Value.absent(),
@@ -5553,6 +5600,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.createdAt = const Value.absent(),
     this.paidAt = const Value.absent(),
     this.voidReason = const Value.absent(),
+    this.cashTendered = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrdersCompanion.insert({
@@ -5573,6 +5621,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     required DateTime createdAt,
     this.paidAt = const Value.absent(),
     this.voidReason = const Value.absent(),
+    this.cashTendered = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -5599,6 +5648,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? paidAt,
     Expression<String>? voidReason,
+    Expression<int>? cashTendered,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5619,6 +5669,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       if (createdAt != null) 'created_at': createdAt,
       if (paidAt != null) 'paid_at': paidAt,
       if (voidReason != null) 'void_reason': voidReason,
+      if (cashTendered != null) 'cash_tendered': cashTendered,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5641,6 +5692,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? paidAt,
     Value<String?>? voidReason,
+    Value<int?>? cashTendered,
     Value<int>? rowid,
   }) {
     return OrdersCompanion(
@@ -5661,6 +5713,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       createdAt: createdAt ?? this.createdAt,
       paidAt: paidAt ?? this.paidAt,
       voidReason: voidReason ?? this.voidReason,
+      cashTendered: cashTendered ?? this.cashTendered,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5719,6 +5772,9 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     if (voidReason.present) {
       map['void_reason'] = Variable<String>(voidReason.value);
     }
+    if (cashTendered.present) {
+      map['cash_tendered'] = Variable<int>(cashTendered.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5745,6 +5801,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
           ..write('createdAt: $createdAt, ')
           ..write('paidAt: $paidAt, ')
           ..write('voidReason: $voidReason, ')
+          ..write('cashTendered: $cashTendered, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9810,6 +9867,7 @@ typedef $$OrdersTableCreateCompanionBuilder = OrdersCompanion Function({
   required DateTime createdAt,
   Value<DateTime?> paidAt,
   Value<String?> voidReason,
+  Value<int?> cashTendered,
   Value<int> rowid,
 });
 typedef $$OrdersTableUpdateCompanionBuilder = OrdersCompanion Function({
@@ -9830,6 +9888,7 @@ typedef $$OrdersTableUpdateCompanionBuilder = OrdersCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime?> paidAt,
   Value<String?> voidReason,
+  Value<int?> cashTendered,
   Value<int> rowid,
 });
 
@@ -9924,6 +9983,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<String> get voidReason => $composableBuilder(
     column: $table.voidReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashTendered => $composableBuilder(
+    column: $table.cashTendered,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10021,6 +10085,11 @@ class $$OrdersTableOrderingComposer
     column: $table.voidReason,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get cashTendered => $composableBuilder(
+    column: $table.cashTendered,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OrdersTableAnnotationComposer
@@ -10096,6 +10165,11 @@ class $$OrdersTableAnnotationComposer
     column: $table.voidReason,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get cashTendered => $composableBuilder(
+    column: $table.cashTendered,
+    builder: (column) => column,
+  );
 }
 
 class $$OrdersTableTableManager
@@ -10143,6 +10217,7 @@ class $$OrdersTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> paidAt = const Value.absent(),
                 Value<String?> voidReason = const Value.absent(),
+                Value<int?> cashTendered = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
                 id: id,
@@ -10162,6 +10237,7 @@ class $$OrdersTableTableManager
                 createdAt: createdAt,
                 paidAt: paidAt,
                 voidReason: voidReason,
+                cashTendered: cashTendered,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10183,6 +10259,7 @@ class $$OrdersTableTableManager
                 required DateTime createdAt,
                 Value<DateTime?> paidAt = const Value.absent(),
                 Value<String?> voidReason = const Value.absent(),
+                Value<int?> cashTendered = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
                 id: id,
@@ -10202,6 +10279,7 @@ class $$OrdersTableTableManager
                 createdAt: createdAt,
                 paidAt: paidAt,
                 voidReason: voidReason,
+                cashTendered: cashTendered,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

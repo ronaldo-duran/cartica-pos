@@ -1,6 +1,6 @@
 # 005 · Impresion de comanda y ticket
 
-- **Estado:** Borrador
+- **Estado:** Implementada (fase 1: red y USB compartida en Windows)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-10
 - **Depende de:** 003, ADR 0001
@@ -95,9 +95,32 @@ mandarlo por WhatsApp si no hay papel.
 
 | ID | Pregunta | Quien decide | Estado |
 | --- | --- | --- | --- |
-| PA-005-01 | ¿Que impresora tiene el piloto (modelo y conexion)? | Ronaldo | Abierta |
-| PA-005-02 | ¿Se necesita abrir el cajon monedero desde la impresora? | Ronaldo, con el piloto | Abierta |
+| PA-005-01 | ¿Que impresora tiene el piloto (modelo y conexion)? | Ronaldo | Resuelta 2026-12-11 por Ronaldo: aun no se compra; quiza una vieja por USB. Recomendado: 80 mm con USB y Ethernet (ver `docs/hardware.md`). Bluetooth y USB directo en Android esperan a tener la impresora en la mano |
+| PA-005-02 | ¿Se necesita abrir el cajon monedero desde la impresora? | Ronaldo, con el piloto | Resuelta 2026-12-11 (recomendado): opcional por impresora de tickets, apagado por defecto; abre solo al cobrar, nunca en copias |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- RF-005-01 en la fase 1 cubre **red (IP y puerto 9100)** en Android y
+  Windows, y **USB compartida en Windows** (la caja escribe a
+  `\\localhost\NOMBRE`). Bluetooth y USB directo en Android quedan para
+  cuando el piloto tenga su impresora (PA-005-01), porque cada uno necesita
+  un paquete nativo y pruebas con el aparato. La caja no "busca"
+  impresoras: el dueno escribe la IP o el nombre compartido y usa la pagina
+  de prueba.
+- Las impresoras se guardan en la base local de la caja (no viajan a la nube):
+  cada caja tiene las suyas.
+- RF-005-09: en vez de imagen, el ticket se **copia como texto** para pegarlo
+  en WhatsApp. Compartir como imagen necesita un paquete para compartir por
+  plataforma; se agrega si el piloto lo pide.
+- RF-005-07: la copia del ticket sale desde "Cobrados del turno" y la de la
+  comanda desde el pedido abierto. Para reimprimir el ticket con las vueltas,
+  el pedido guarda el efectivo recibido (esquema 6 de la base local).
+- Al cobrar se imprime la tanda que faltaba enviar y luego el ticket. La copia
+  del domiciliario con nombre, telefono y direccion es una opcion de cada
+  impresora de tickets, apagada por defecto.
+- Texto en WPC1252 (`ESC t 16`): tildes y enes salen bien en las impresoras
+  chinas comunes; lo que no exista sale como `?`.
+
+## 11. Referencias
 
 - ADR 0001 (Flutter por la impresion), spec 003.

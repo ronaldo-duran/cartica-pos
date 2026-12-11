@@ -14,6 +14,8 @@ import '../linking/link_service.dart';
 import '../menu/menu_repository.dart';
 import '../menu/menu_sync.dart';
 import '../orders/order_repository.dart';
+import '../printing/print_service.dart';
+import '../printing/printers.dart';
 import '../shift/shift_repository.dart';
 import '../sync/outbox_uploader.dart';
 import '../sync/sync_service.dart';
@@ -131,5 +133,23 @@ final shiftRepositoryProvider = Provider<ShiftRepository>(
     ref.watch(databaseProvider),
     ref.watch(eventRecorderProvider),
     sales: ref.watch(salesLedgerProvider),
+  ),
+);
+
+final printerStoreProvider = Provider<PrinterStore>(
+  (ref) => PrinterStore(ref.watch(databaseProvider)),
+);
+
+final printerTransportProvider = Provider<PrinterTransport>(
+  (ref) => SystemPrinterTransport(),
+);
+
+final printServiceProvider = Provider<PrintService>(
+  (ref) => PrintService(
+    db: ref.watch(databaseProvider),
+    printers: ref.watch(printerStoreProvider),
+    store: ref.watch(localStoreProvider),
+    transport: ref.watch(printerTransportProvider),
+    clock: ref.watch(clockProvider),
   ),
 );

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cartica_pos/src/data/db/database.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -64,6 +66,38 @@ void main() {
     final row = await db.select(db.outbox).getSingle();
     expect(row.staffId, 's');
     expect(row.rejectedReason, isNull);
+    await db.close();
+  });
+
+  test('migra del esquema 5 al 6 agregando el efectivo recibido', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final dir = await Directory.systemTemp.createTemp('pos');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/caja.db');
+    final fresh = AppDatabase(NativeDatabase(file));
+    await fresh.select(fresh.orders).get();
+    await fresh.close();
+
+    final db = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) {
+          if (raw.userVersion == 6) {
+            raw
+              ..execute('ALTER TABLE orders DROP COLUMN cash_tendered')
+              ..execute(
+                'INSERT INTO orders (id, number, sequence, kind, status, '
+                'created_by, created_at) VALUES '
+                "('O1', 'C1-0001', 1, 'counter', 'paid', 'S0', 0)",
+              )
+              ..userVersion = 5;
+          }
+        },
+      ),
+    );
+    final row = await db.select(db.orders).getSingle();
+    expect(row.number, 'C1-0001');
+    expect(row.cashTendered, isNull);
     await db.close();
   });
 }
