@@ -1,6 +1,6 @@
 # 016 · Inventario basico
 
-- **Estado:** Aprobada (Ronaldo la pidio el 2026-12-11)
+- **Estado:** Implementada (Ronaldo la pidio el 2026-12-11)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-11
 - **Depende de:** 002, 003, 004, 007
@@ -97,6 +97,29 @@ insumo.
 | PA-016-01 | ¿El piloto necesita inventario o solo vender? | Ronaldo | Resuelta 2026-12-11: lo pidio |
 | PA-016-02 | ¿Insumos con recetas o solo productos terminados? | Ronaldo | Resuelta 2026-12-11 (recomendado): insumos con receta simple; un producto que se vende tal cual es su propio insumo con receta de 1 |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- Un pedido cobrado que el dueno **anula despues** devuelve lo que desconto
+  con un movimiento "Venta anulada". La spec solo hablaba de pedidos
+  anulados antes de cobrar.
+- Descontar y devolver quedan marcados en el pedido (`stock_applied_at`,
+  `stock_reversed_at`), asi procesar dos veces el mismo pedido no cambia
+  nada (RNF-016-02).
+- La existencia puede quedar **negativa**: si se vende sin haber registrado
+  la compra, la venta igual descuenta y el conteo fisico lo corrige. Un
+  insumo en cero o menos agota sus productos si tiene "agota productos".
+- El producto guarda `sold_out_by_stock`. Solo esos vuelven solos cuando
+  hay existencia; si alguien cambia el agotado a mano (panel o caja), deja
+  de ser del inventario.
+- Los adicionales tienen receta pero no se agotan solos: la carta de la
+  caja no maneja agotado por opcion.
+- Un insumo con movimientos no se borra (se desactiva). Desactivarlo o
+  quitarle "agota productos" devuelve los productos que agoto.
+- "Bajo el minimo" incluye los que estan en cero o menos aunque el minimo
+  sea 0. El menu del panel muestra cuantos hay.
+- El conteo deja el ajuste aunque sea 0, para que quede en el historial
+  que se conto.
+
+## 11. Referencias
 
 - Specs 002, 003, 004, 007.

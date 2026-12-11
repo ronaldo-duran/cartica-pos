@@ -7,6 +7,7 @@ namespace App\Filament\Resources\ModifierGroups;
 use App\Filament\Resources\ModifierGroups\Pages\CreateModifierGroup;
 use App\Filament\Resources\ModifierGroups\Pages\EditModifierGroup;
 use App\Filament\Resources\ModifierGroups\Pages\ListModifierGroups;
+use App\Filament\Resources\Products\ProductResource;
 use App\Models\ModifierGroup;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -79,6 +80,9 @@ class ModifierGroupResource extends Resource
                         ->default(0)
                         ->required(),
                     Toggle::make('is_active')->label('Activa')->default(true),
+                    ProductResource::recipe()
+                        ->label('Receta de la opcion')
+                        ->helperText('Por ejemplo, "queso extra" gasta 30 g de queso.'),
                 ])
                 ->columns(3)
                 ->minItems(1)

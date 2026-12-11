@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -88,9 +89,42 @@ class ProductResource extends Resource
                 ->multiple()
                 ->preload()
                 ->columnSpanFull(),
+            self::recipe()
+                ->helperText('Cuanto gasta una unidad vendida. Vacio: este producto no toca el inventario. Si se vende tal cual (una gaseosa), crea el insumo y pon 1.'),
             Toggle::make('is_active')->label('Activo')->default(true),
             Toggle::make('is_sold_out')->label('Agotado'),
         ])->columns(2);
+    }
+
+    /**
+     * Receta para el inventario (RF-016-02). La usan productos y opciones de
+     * adicionales.
+     */
+    public static function recipe(): Repeater
+    {
+        return Repeater::make('recipeLines')
+            ->label('Receta para el inventario')
+            ->relationship()
+            ->schema([
+                Select::make('supply_id')
+                    ->label('Insumo')
+                    ->relationship('supply', 'name')
+                    ->required()
+                    ->distinct()
+                    ->native(false),
+                TextInput::make('quantity')
+                    ->label('Cantidad')
+                    ->helperText('En la unidad del insumo.')
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(1_000_000)
+                    ->default(1)
+                    ->required(),
+            ])
+            ->columns(2)
+            ->defaultItems(0)
+            ->addActionLabel('Agregar insumo')
+            ->columnSpanFull();
     }
 
     public static function table(Table $table): Table

@@ -6,6 +6,7 @@ namespace App\Support\Sync\Handlers;
 
 use App\Enums\OrderStatus;
 use App\Models\RegisterEvent;
+use App\Support\Inventory\Inventory;
 use App\Support\Sync\EventHandler;
 use App\Support\Sync\RejectEvent;
 
@@ -42,5 +43,8 @@ final class OrderVoided implements EventHandler
         $order->voided_at = $event->correctedOccurredAt();
         $order->void_reason = $event->text('reason');
         $order->save();
+
+        // Un cobro anulado devuelve lo que desconto (spec 016).
+        app(Inventory::class)->reverseSale($order);
     }
 }

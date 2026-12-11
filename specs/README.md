@@ -42,7 +42,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [013-pedidos-de-cartica-a-la-caja](./013-pedidos-de-cartica-a-la-caja/spec.md) | Pedidos de la carta digital en la caja | 2 | Idea |
 | [014-cobro-breb-por-sms](./014-cobro-breb-por-sms/spec.md) | Cobro por QR Bre-B confirmado con el SMS del banco | 3 | Implementada |
 | [015-facturacion-electronica-dian](./015-facturacion-electronica-dian/spec.md) | Factura electronica con proveedor autorizado | 3 | Idea |
-| [016-inventario-basico](./016-inventario-basico/spec.md) | Existencias y recetas simples | 3 | Aprobada |
+| [016-inventario-basico](./016-inventario-basico/spec.md) | Existencias y recetas simples | 3 | Implementada |
 | [017-plano-del-restaurante](./017-plano-del-restaurante/spec.md) | Salones y mesas dibujados en el panel | 2 | Implementada |
 
 Estados: **Idea** (alcance a la vista), **Borrador** (completa, espera

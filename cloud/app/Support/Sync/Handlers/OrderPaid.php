@@ -9,6 +9,7 @@ use App\Enums\PaymentMethod;
 use App\Models\Payment;
 use App\Models\RegisterEvent;
 use App\Models\Shift;
+use App\Support\Inventory\Inventory;
 use App\Support\Sync\EventHandler;
 use App\Support\Sync\RejectEvent;
 use Illuminate\Support\Carbon;
@@ -85,5 +86,8 @@ final class OrderPaid implements EventHandler
         $order->shift_id = $shift->id;
         $order->paid_at = $paidAt;
         $order->save();
+
+        // El inventario se descuenta en la nube al llegar la venta (RF-016-03).
+        app(Inventory::class)->applySale($order);
     }
 }
