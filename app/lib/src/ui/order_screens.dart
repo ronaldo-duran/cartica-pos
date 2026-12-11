@@ -86,7 +86,10 @@ class OpenOrdersList extends ConsumerWidget {
                     ? Icons.table_restaurant
                     : Icons.receipt_long,
               ),
-              label: Text('${order.title} · ${formatCop(order.total)}'),
+              label: Text(
+                '${order.title} · ${formatCop(order.total)}'
+                '${order.billRequested ? ' · cuenta pedida' : ''}',
+              ),
               onPressed: () => openOrder(context, ref, staff, order.id),
             ),
         ],
@@ -344,9 +347,9 @@ class OrderScreen extends ConsumerWidget {
       );
       return;
     }
-    final choice = await showDialog<_ItemChoice>(
+    final choice = await showDialog<ItemChoice>(
       context: context,
-      builder: (_) => _ItemDialog(product: product),
+      builder: (_) => ItemDialog(product: product),
     );
     if (choice == null || !context.mounted) {
       return;
@@ -404,6 +407,35 @@ class OrderScreen extends ConsumerWidget {
     printInBackground(
       messenger,
       () async => printer.printBatch(await repo.get(orderId), batch),
+    );
+  }
+
+  /// Pedir la cuenta desde la caja: queda marcada y sale la precuenta
+  /// (RF-012-05).
+  Future<void> _requestBill(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final view = await _repo(ref).requestBill(staff: staff, orderId: orderId);
+    final printer = ref.read(printServiceProvider);
+    printInBackground(messenger, () => printer.printPreBill(view));
+  }
+
+  /// Pasar el pedido a otra mesa libre (RF-012-07).
+  Future<void> _move(BuildContext context, WidgetRef ref) async {
+    final table = await askText(
+      context,
+      title: 'Cambiar de mesa',
+      label: 'Mesa nueva',
+    );
+    if (table == null || !context.mounted) {
+      return;
+    }
+    await _run(
+      context,
+      ref,
+      () =>
+          _repo(ref)
+              .moveTable(staff: staff, orderId: orderId, tableLabel: table),
+      done: 'Pedido pasado a la mesa ${table.trim()}',
     );
   }
 
@@ -555,6 +587,15 @@ class OrderScreen extends ConsumerWidget {
                         ],
                       ),
               ),
+              if (view.billRequested || view.createdByName != null)
+                Text(
+                  [
+                    if (view.createdByName != null)
+                      'Tomo: ${view.createdByName}',
+                    if (view.billRequested) 'Cuenta pedida',
+                  ].join(' · '),
+                  key: const Key('order-meta'),
+                ),
               if (view.discount > 0)
                 Text('Descuento: -${formatCop(view.discount)}'),
               if (view.deliveryFee > 0)
@@ -628,6 +669,31 @@ class OrderScreen extends ConsumerWidget {
       bottomNavigationBar: const SafeArea(child: SyncStatusBar()),
       appBar: AppBar(
         title: Text(view == null ? 'Pedido' : '${view.title} · ${view.number}'),
+        actions: [
+          if (view != null && view.kind == OrderKind.table) ...[
+            IconButton(
+              key: const Key('order-bill'),
+              tooltip: view.billRequested
+                  ? 'Reimprimir cuenta'
+                  : 'Pedir cuenta',
+              icon: const Icon(Icons.request_quote),
+              onPressed: view.lines.isEmpty
+                  ? null
+                  : () => _run(
+                      context,
+                      ref,
+                      () => _requestBill(context, ref),
+                      done: 'Cuenta pedida',
+                    ),
+            ),
+            IconButton(
+              key: const Key('order-move'),
+              tooltip: 'Cambiar mesa',
+              icon: const Icon(Icons.swap_horiz),
+              onPressed: () => _move(context, ref),
+            ),
+          ],
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, size) => size.maxWidth >= 700
@@ -650,25 +716,27 @@ class OrderScreen extends ConsumerWidget {
   }
 }
 
-class _ItemChoice {
-  const _ItemChoice(this.quantity, this.optionIds, this.note);
+/// Cantidad, adicionales y nota que eligio quien toma el pedido.
+class ItemChoice {
+  const ItemChoice(this.quantity, this.optionIds, this.note);
 
   final int quantity;
   final List<String> optionIds;
   final String note;
 }
 
-/// Cantidad, adicionales y nota de un producto (RF-003-02).
-class _ItemDialog extends StatefulWidget {
-  const _ItemDialog({required this.product});
+/// Dialogo para agregar un producto con adicionales (RF-003-02). Lo usan la
+/// caja y el celular del mesero.
+class ItemDialog extends StatefulWidget {
+  const ItemDialog({required this.product, super.key});
 
   final MenuProduct product;
 
   @override
-  State<_ItemDialog> createState() => _ItemDialogState();
+  State<ItemDialog> createState() => ItemDialogState();
 }
 
-class _ItemDialogState extends State<_ItemDialog> {
+class ItemDialogState extends State<ItemDialog> {
   var _quantity = 1;
   final _selected = <String>{};
   final _note = TextEditingController();
@@ -692,7 +760,7 @@ class _ItemDialogState extends State<_ItemDialog> {
       setState(() => _error = e.message);
       return;
     }
-    Navigator.of(context).pop(_ItemChoice(_quantity, ids, _note.text));
+    Navigator.of(context).pop(ItemChoice(_quantity, ids, _note.text));
   }
 
   @override

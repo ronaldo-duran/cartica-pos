@@ -5,6 +5,7 @@ import '../features/session/session_controller.dart';
 import 'home_screen.dart';
 import 'link_screen.dart';
 import 'pin_screen.dart';
+import 'waiter_screens.dart';
 
 /// Raiz de la app de caja: muestra la pantalla que toca segun la sesion.
 class CarticaPosApp extends StatelessWidget {
@@ -40,6 +41,7 @@ class SessionGate extends ConsumerWidget {
           staff: staff,
           info: info,
         ),
+        WaiterPaired(:final link) => WaiterGate(link: link),
       },
       AsyncError(:final error) => Scaffold(
         body: Center(child: Text('No se pudo abrir la caja: $error')),

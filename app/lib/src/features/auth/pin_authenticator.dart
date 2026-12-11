@@ -33,12 +33,18 @@ class PinLocked extends PinResult {
 /// contra el bcrypt de cada persona activa de la copia local. El conteo de
 /// errores se guarda en la base para que reiniciar la app no lo borre.
 class PinAuthenticator {
-  PinAuthenticator(this._store, {this.clock = systemClock});
+  /// [scope] separa el conteo de errores: cada celular de mesero tiene el
+  /// suyo y no bloquea la caja principal (RF-011-03).
+  PinAuthenticator(this._store, {this.clock = systemClock, String? scope})
+    : _failuresKey = scope == null ? 'pin_failures' : 'pin_failures:$scope',
+      _lockedUntilKey = scope == null
+          ? 'pin_locked_until'
+          : 'pin_locked_until:$scope';
 
   static const maxAttempts = 5;
   static const lockDuration = Duration(minutes: 5);
-  static const _failuresKey = 'pin_failures';
-  static const _lockedUntilKey = 'pin_locked_until';
+  final String _failuresKey;
+  final String _lockedUntilKey;
 
   final LocalStore _store;
   final Clock clock;

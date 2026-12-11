@@ -100,6 +100,7 @@ List<SlipLine> receiptSlip({
   required int widthMm,
   bool copy = false,
   bool forCourier = false,
+  bool preBill = false,
 }) {
   final columns = columnsFor(widthMm);
   final change = cashTendered - (payments[PaymentMethod.cash] ?? 0);
@@ -108,6 +109,13 @@ List<SlipLine> receiptSlip({
       const SlipLine('*** COPIA ***', bold: true, align: SlipAlign.center),
     if (forCourier)
       const SlipLine('COPIA DOMICILIARIO', bold: true, align: SlipAlign.center),
+    if (preBill)
+      const SlipLine(
+        'PRECUENTA',
+        big: true,
+        bold: true,
+        align: SlipAlign.center,
+      ),
     SlipLine(merchantName, big: true, bold: true, align: SlipAlign.center),
     SlipLine(registerName, align: SlipAlign.center),
     SlipLine(
@@ -159,7 +167,10 @@ List<SlipLine> receiptSlip({
       'Este documento no es una factura electronica.',
       align: SlipAlign.center,
     ),
-    const SlipLine('Gracias por su compra', align: SlipAlign.center),
+    if (preBill)
+      const SlipLine('Por favor pague en la caja.', align: SlipAlign.center)
+    else
+      const SlipLine('Gracias por su compra', align: SlipAlign.center),
   ];
 }
 

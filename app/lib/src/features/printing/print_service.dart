@@ -108,6 +108,29 @@ class PrintService {
     return failures;
   }
 
+  /// Precuenta en las impresoras de tickets cuando piden la cuenta
+  /// (RF-012-05). No abre el cajon.
+  Future<List<PrintFailure>> printPreBill(OrderView order) async {
+    final info = await store.registerInfo();
+    final failures = <PrintFailure>[];
+    for (final printer in (await printers.all()).where((p) => p.tickets)) {
+      final slip = receiptSlip(
+        merchantName: info?.merchantName ?? '',
+        registerName: info?.registerName ?? '',
+        order: order,
+        payments: const {},
+        cashTendered: 0,
+        at: clock().toLocal(),
+        widthMm: printer.widthMm,
+        preBill: true,
+      );
+      failures.addAll(
+        await _send(printer, encodeEscPos(slip, widthMm: printer.widthMm)),
+      );
+    }
+    return failures;
+  }
+
   Future<List<PrintFailure>> printTest(PrinterConfig printer) => _send(
     printer,
     encodeEscPos(

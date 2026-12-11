@@ -172,6 +172,67 @@ class MenuRepository {
     });
   }
 
+  /// La carta como la entrega la nube (`GET /api/v1/menu`), con los agotados
+  /// de esta caja ya aplicados. La caja principal se la da a los celulares
+  /// de los meseros (RF-011-04).
+  Future<Map<String, Object?>> snapshotJson() async {
+    final effective = {
+      for (final c in await load())
+        for (final p in c.products) p.id: p.isSoldOut,
+    };
+    final links = await (_db.select(
+      _db.productModifierGroups,
+    )..orderBy([(l) => OrderingTerm.asc(l.position)])).get();
+    final options = await (_db.select(
+      _db.modifierOptions,
+    )..orderBy([(o) => OrderingTerm.asc(o.position)])).get();
+    return {
+      'version': await version(),
+      'changed': true,
+      'stations': [
+        for (final s in await _db.select(_db.stations).get())
+          {'id': s.id, 'name': s.name},
+      ],
+      'categories': [
+        for (final c in await _db.select(_db.categories).get())
+          {'id': c.id, 'name': c.name, 'position': c.position},
+      ],
+      'products': [
+        for (final p in await _db.select(_db.products).get())
+          {
+            'id': p.id,
+            'category_id': p.categoryId,
+            'station_id': p.stationId,
+            'name': p.name,
+            'description': p.description,
+            'price': p.price,
+            'position': p.position,
+            'is_sold_out': effective[p.id] ?? p.isSoldOut,
+            'sold_out_changed_at': null,
+            'modifier_group_ids': [
+              for (final l in links)
+                if (l.productId == p.id) l.groupId,
+            ],
+          },
+      ],
+      'modifier_groups': [
+        for (final g in await _db.select(_db.modifierGroups).get())
+          {
+            'id': g.id,
+            'name': g.name,
+            'min_choices': g.minChoices,
+            'max_choices': g.maxChoices,
+            'options': [
+              for (final o in options)
+                if (o.groupId == g.id)
+                  {'id': o.id, 'name': o.name, 'price': o.price},
+            ],
+          },
+      ],
+      'floor': [for (final a in await floor()) a.toJson()],
+    };
+  }
+
   /// Plano del restaurante (spec 017). Vacio si no hay (RF-017-06).
   Future<List<FloorArea>> floor() async {
     final raw = await _db.readSetting(floorKey);

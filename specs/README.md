@@ -37,8 +37,8 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [008-publicar-en-cartica](./008-publicar-en-cartica/spec.md) | Carta y agotados publicados en Cartica | 1 | Implementada (falta la API en Cartica) |
 | [009-instalacion-y-actualizacion](./009-instalacion-y-actualizacion/spec.md) | APK, instalador de Windows y aviso de version | 1 | Implementada |
 | [010-puesta-en-produccion](./010-puesta-en-produccion/spec.md) | Repositorio privado, VPS, copias, vigilancia y textos legales | 1 | Implementada (faltan los pasos de Ronaldo) |
-| [011-caja-principal](./011-caja-principal/spec.md) | Caja principal en la red local: los celulares le mandan los pedidos | 2 | Aprobada |
-| [012-meseros-con-celular](./012-meseros-con-celular/spec.md) | Pedido desde la mesa y cuenta pedida | 2 | Aprobada |
+| [011-caja-principal](./011-caja-principal/spec.md) | Caja principal en la red local: los celulares le mandan los pedidos | 2 | Implementada |
+| [012-meseros-con-celular](./012-meseros-con-celular/spec.md) | Pedido desde la mesa y cuenta pedida | 2 | Implementada |
 | [013-pedidos-de-cartica-a-la-caja](./013-pedidos-de-cartica-a-la-caja/spec.md) | Pedidos de la carta digital en la caja | 2 | Idea |
 | [014-cobro-breb-por-sms](./014-cobro-breb-por-sms/spec.md) | Cobro por QR Bre-B confirmado con el SMS del banco | 3 | Aprobada |
 | [015-facturacion-electronica-dian](./015-facturacion-electronica-dian/spec.md) | Factura electronica con proveedor autorizado | 3 | Idea |

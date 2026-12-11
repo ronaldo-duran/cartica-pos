@@ -63,5 +63,10 @@ final class ItemAdded implements EventHandler
             'note' => $payload['note'] ?? null,
             'station_id' => $payload['station_id'] ?? null,
         ]);
+
+        // Si piden algo mas, la cuenta pedida ya no vale (RF-012-05).
+        if ($order->bill_requested_at !== null) {
+            $order->update(['bill_requested_at' => null]);
+        }
     }
 }

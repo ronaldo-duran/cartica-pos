@@ -16,6 +16,9 @@ const eventShiftClosed = 'shift.closed';
 /// Quienes manejan plata en la caja: dueno y cajero (spec 006).
 bool canHandleCash(String role) => role == 'owner' || role == 'cashier';
 
+/// Quien puede tomar pedidos: la caja y el mesero (RF-012-01).
+bool canTakeOrders(String role) => canHandleCash(role) || role == 'waiter';
+
 enum CashDirection { cashIn, cashOut }
 
 extension CashDirectionWire on CashDirection {

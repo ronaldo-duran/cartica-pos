@@ -32,6 +32,22 @@ real con el piloto (spec 005, T-005-11).
 | Red | Wi-Fi o cable en la misma red que la impresora | Router con IP fija para la impresora |
 | Energia | | Regulador o UPS pequena para el router y la impresora |
 
+## Caja principal y meseros (specs 011 y 012)
+
+- Un router wifi **con clave**. No necesita internet para que los meseros
+  pidan.
+- La caja principal con **direccion fija** en el router (reserva DHCP),
+  igual que las impresoras de red. Si cambia, hay que emparejar los
+  celulares otra vez.
+- La caja principal con la app abierta. En Android, cargando y sin ahorro de
+  bateria para Cartica POS. En Windows, la primera vez que se enciende el
+  modo principal el sistema pregunta si deja usar la red: hay que aceptar
+  para redes privadas.
+- Celulares de meseros con Android 8 o mas. Pueden ser del comercio o de
+  cada mesero; se quitan desde la caja cuando alguien se va.
+- Una impresora por estacion (Parrilla, Bar, Cocina) en la misma red, y
+  una de tickets en la caja para la precuenta y el ticket.
+
 ## Modelos probados (RF-010-08)
 
 Se llena con el piloto (T-005-11, T-010-08). Una fila por equipo probado.

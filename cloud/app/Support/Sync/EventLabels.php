@@ -22,6 +22,8 @@ final class EventLabels
         'order.paid' => 'Pedido cobrado',
         'order.voided' => 'Pedido anulado',
         'order.carried_over' => 'Pasado al siguiente turno',
+        'order.bill_requested' => 'Cuenta pedida',
+        'order.table_changed' => 'Cambio de mesa',
     ];
 
     public static function for(?string $type): string

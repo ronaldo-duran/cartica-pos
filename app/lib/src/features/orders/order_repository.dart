@@ -19,6 +19,8 @@ const eventDiscountApplied = 'order.discount_applied';
 const eventOrderPaid = 'order.paid';
 const eventOrderVoided = 'order.voided';
 const eventOrderCarriedOver = 'order.carried_over';
+const eventBillRequested = 'order.bill_requested';
+const eventTableChanged = 'order.table_changed';
 
 enum OrderStatus { open, paid, voided }
 
@@ -59,6 +61,36 @@ class OrderLine {
 
   int get total =>
       lineTotal(unitPrice: unitPrice, modifiers: modifiers, quantity: quantity);
+
+  /// Para la red del local (spec 011).
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'batch': batch,
+    'product_id': productId,
+    'name': name,
+    'unit_price': unitPrice,
+    'quantity': quantity,
+    'modifiers': [for (final m in modifiers) m.toJson()],
+    'note': note,
+    'station_id': stationId,
+    'sent': sent,
+  };
+
+  static OrderLine fromJson(Map<String, Object?> json) => OrderLine(
+    id: json['id']! as String,
+    batch: json['batch']! as int,
+    productId: json['product_id']! as String,
+    name: json['name']! as String,
+    unitPrice: json['unit_price']! as int,
+    quantity: json['quantity']! as int,
+    modifiers: [
+      for (final m in json['modifiers']! as List<Object?>)
+        ChosenModifier.fromJson(m! as Map<String, Object?>),
+    ],
+    note: json['note'] as String?,
+    stationId: json['station_id'] as String?,
+    sent: json['sent']! as bool,
+  );
 }
 
 /// Pedido armado desde sus filas.
@@ -80,6 +112,9 @@ class OrderView {
     this.discountReason,
     this.voidReason,
     this.cashTendered = 0,
+    this.billRequestedAt,
+    this.createdById,
+    this.createdByName,
   });
 
   final String id;
@@ -101,6 +136,13 @@ class OrderView {
   /// Efectivo que entrego el cliente al cobrar.
   final int cashTendered;
 
+  /// Cuando pidieron la cuenta; null si no la han pedido (RF-012-05).
+  final DateTime? billRequestedAt;
+
+  /// Quien abrio el pedido (RF-012-06).
+  final String? createdById;
+  final String? createdByName;
+
   int get subtotal => lines.fold(0, (sum, l) => sum + l.total);
 
   int get total => orderTotal(
@@ -110,6 +152,46 @@ class OrderView {
   );
 
   bool get hasUnsent => lines.any((l) => !l.sent);
+
+  bool get billRequested => billRequestedAt != null;
+
+  /// Para la red del local (spec 011). Sin datos del domicilio: el mesero
+  /// solo maneja mesas.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'number': number,
+    'kind': kind.name,
+    'status': status.name,
+    'table_label': tableLabel,
+    'discount': discount,
+    'delivery_fee': deliveryFee,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'bill_requested_at': billRequestedAt?.toUtc().toIso8601String(),
+    'created_by_id': createdById,
+    'created_by_name': createdByName,
+    'lines': [for (final l in lines) l.toJson()],
+  };
+
+  static OrderView fromJson(Map<String, Object?> json) {
+    final bill = json['bill_requested_at'] as String?;
+    return OrderView(
+      id: json['id']! as String,
+      number: json['number']! as String,
+      kind: OrderKind.values.byName(json['kind']! as String),
+      status: OrderStatus.values.byName(json['status']! as String),
+      tableLabel: json['table_label'] as String?,
+      discount: json['discount']! as int,
+      deliveryFee: json['delivery_fee']! as int,
+      createdAt: DateTime.parse(json['created_at']! as String),
+      billRequestedAt: bill == null ? null : DateTime.parse(bill),
+      createdById: json['created_by_id'] as String?,
+      createdByName: json['created_by_name'] as String?,
+      lines: [
+        for (final l in json['lines']! as List<Object?>)
+          OrderLine.fromJson(l! as Map<String, Object?>),
+      ],
+    );
+  }
 
   /// Como se nombra en la lista: "Mesa 4", "Domicilio Ana", "C1-0042".
   String get title => switch (kind) {
@@ -145,7 +227,7 @@ class OrderRepository {
     String? customerAddress,
     int deliveryFee = 0,
   }) async {
-    _requireSeller(staff);
+    _requireTaker(staff);
     final table = tableLabel?.trim();
     if (kind == OrderKind.table && (table == null || table.isEmpty)) {
       throw const OrderException('Escribe el numero o nombre de la mesa.');
@@ -236,7 +318,7 @@ class OrderRepository {
     List<String> optionIds = const [],
     String? note,
   }) async {
-    _requireSeller(staff);
+    _requireTaker(staff);
     if (product.isSoldOut) {
       throw OrderException('${product.name} esta agotado.');
     }
@@ -269,6 +351,10 @@ class OrderRepository {
               createdAt: _now(),
             ),
           );
+      // Si piden algo mas, la cuenta pedida ya no vale (RF-012-05).
+      await (_db.update(_db.orders)..where((o) => o.id.equals(orderId))).write(
+        const OrdersCompanion(billRequestedAt: Value(null)),
+      );
       await _events.record(
         type: eventItemAdded,
         staffId: staff.id,
@@ -332,7 +418,7 @@ class OrderRepository {
     required String itemId,
     String? reason,
   }) async {
-    _requireSeller(staff);
+    _requireTaker(staff);
     await _db.transaction(() async {
       final item = await (_db.select(
         _db.orderItems,
@@ -343,6 +429,11 @@ class OrderRepository {
       await _requireOpen(item.orderId);
       final sent = item.sentAt != null;
       final why = reason?.trim() ?? '';
+      if (sent && !canHandleCash(staff.role)) {
+        throw const OrderException(
+          'Lo que ya salio a cocina solo lo anula el dueno o el cajero.',
+        );
+      }
       if (sent && why.isEmpty) {
         throw const OrderException(
           'Ese item ya salio a cocina: escribe el motivo.',
@@ -372,7 +463,7 @@ class OrderRepository {
   /// Envia la tanda actual a cocina. Devuelve el numero de tanda para la
   /// comanda (spec 005), o null si no habia nada nuevo.
   Future<int?> send({required Staff staff, required String orderId}) async {
-    _requireSeller(staff);
+    _requireTaker(staff);
     return _db.transaction(() => _send(staff, orderId));
   }
 
@@ -404,6 +495,92 @@ class OrderRepository {
     );
     return batch;
   }
+
+  /// Abre la mesa o devuelve su pedido si ya esta abierta: dos meseros nunca
+  /// abren dos pedidos para la misma mesa (RF-011-06, CA-012-01).
+  Future<OrderView> openTable({
+    required Staff staff,
+    required String tableLabel,
+  }) async {
+    _requireTaker(staff);
+    final existing = await _openForTable(tableLabel.trim());
+    if (existing != null) {
+      return _view(existing);
+    }
+    return create(staff: staff, kind: OrderKind.table, tableLabel: tableLabel);
+  }
+
+  /// Pide la cuenta (RF-012-05). Pedirla otra vez no cambia nada.
+  Future<OrderView> requestBill({
+    required Staff staff,
+    required String orderId,
+  }) async {
+    _requireTaker(staff);
+    return _db.transaction(() async {
+      await _requireOpen(orderId);
+      final row = await (_db.select(
+        _db.orders,
+      )..where((o) => o.id.equals(orderId))).getSingle();
+      if (row.billRequestedAt == null) {
+        await (_db.update(_db.orders)..where((o) => o.id.equals(orderId)))
+            .write(OrdersCompanion(billRequestedAt: Value(_now())));
+        await _events.record(
+          type: eventBillRequested,
+          staffId: staff.id,
+          payload: {'order_id': orderId},
+        );
+      }
+      return get(orderId);
+    });
+  }
+
+  /// Pasa un pedido de mesa a otra mesa libre (RF-012-07).
+  Future<OrderView> moveTable({
+    required Staff staff,
+    required String orderId,
+    required String tableLabel,
+  }) async {
+    _requireTaker(staff);
+    final to = tableLabel.trim();
+    if (to.isEmpty) {
+      throw const OrderException('Escribe el numero o nombre de la mesa.');
+    }
+    return _db.transaction(() async {
+      await _requireOpen(orderId);
+      final row = await (_db.select(
+        _db.orders,
+      )..where((o) => o.id.equals(orderId))).getSingle();
+      if (row.kind != OrderKind.table.name) {
+        throw const OrderException('Solo un pedido de mesa cambia de mesa.');
+      }
+      if (row.tableLabel == to) {
+        return get(orderId);
+      }
+      if (await _openForTable(to) != null) {
+        throw OrderException('La mesa $to ya tiene un pedido abierto.');
+      }
+      await (_db.update(_db.orders)..where((o) => o.id.equals(orderId))).write(
+        OrdersCompanion(tableLabel: Value(to)),
+      );
+      await _events.record(
+        type: eventTableChanged,
+        staffId: staff.id,
+        payload: {'order_id': orderId, 'from': row.tableLabel, 'to': to},
+      );
+      return get(orderId);
+    });
+  }
+
+  Future<Order?> _openForTable(String label) =>
+      (_db.select(_db.orders)
+            ..where(
+              (o) =>
+                  o.status.equals(OrderStatus.open.name) &
+                  o.kind.equals(OrderKind.table.name) &
+                  o.tableLabel.equals(label),
+            )
+            ..limit(1))
+          .getSingleOrNull();
 
   /// Descuento manual con motivo, solo el dueno (RF-003-09, PA-003-02).
   Future<void> applyDiscount({
@@ -637,9 +814,15 @@ class OrderRepository {
               ..where((i) => i.orderId.equals(row.id) & i.removedAt.isNull())
               ..orderBy([(i) => OrderingTerm.asc(i.id)]))
             .get();
+    final creator = await (_db.select(
+      _db.staffMembers,
+    )..where((m) => m.id.equals(row.createdBy))).getSingleOrNull();
     return OrderView(
       id: row.id,
       number: row.number,
+      billRequestedAt: row.billRequestedAt,
+      createdById: row.createdBy,
+      createdByName: creator?.name,
       kind: OrderKind.values.byName(row.kind),
       status: OrderStatus.values.byName(row.status),
       shiftId: row.shiftId,
@@ -705,6 +888,12 @@ class OrderRepository {
     }
     if (order.status != OrderStatus.open.name) {
       throw const OrderException('El pedido ya no esta abierto.');
+    }
+  }
+
+  void _requireTaker(Staff staff) {
+    if (!canTakeOrders(staff.role)) {
+      throw const OrderException('Tu rol no toma pedidos.');
     }
   }
 
