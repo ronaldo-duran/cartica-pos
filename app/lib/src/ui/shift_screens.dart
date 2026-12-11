@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -374,6 +375,19 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
     });
   }
 
+  Future<void> _copySummary(ShiftClosing closing) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final info = await ref.read(localStoreProvider).registerInfo();
+    final text = closing.asText(
+      info?.registerName ?? 'la caja',
+      ref.read(clockProvider)().toLocal(),
+    );
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Resumen copiado. Pegalo en WhatsApp.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = _summary;
@@ -453,6 +467,13 @@ class _CloseShiftState extends ConsumerState<CloseShiftScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const Key('close-copy'),
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copiar resumen para WhatsApp'),
+                    onPressed: () => _copySummary(closing),
+                  ),
+                  const SizedBox(height: 8),
                   FilledButton(
                     key: const Key('close-done'),
                     onPressed: () => Navigator.of(context).pop(),
