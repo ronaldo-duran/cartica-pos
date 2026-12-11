@@ -45,6 +45,9 @@ class Outbox extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get sentAt => dateTime().nullable()();
 
+  /// Quien lo hizo (desde la version 2 del esquema).
+  TextColumn get staffId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {ulid};
 }
@@ -59,16 +62,122 @@ class Settings extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Merchants, StaffMembers, Registers, Outbox, Settings])
+/// Estacion de destino de la comanda (spec 002).
+class Stations extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Categories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Producto. El precio es entero en pesos (RNF-002-02).
+class Products extends Table {
+  TextColumn get id => text()();
+  TextColumn get categoryId => text()();
+  TextColumn get stationId => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+  IntColumn get price => integer()();
+  IntColumn get position => integer()();
+  BoolColumn get isSoldOut => boolean()();
+  DateTimeColumn get soldOutChangedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class ModifierGroups extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get minChoices => integer()();
+  IntColumn get maxChoices => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class ModifierOptions extends Table {
+  TextColumn get id => text()();
+  TextColumn get groupId => text()();
+  TextColumn get name => text()();
+  IntColumn get price => integer()();
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class ProductModifierGroups extends Table {
+  TextColumn get productId => text()();
+  TextColumn get groupId => text()();
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {productId, groupId};
+}
+
+/// Agotados marcados en esta caja que la carta de la nube aun no refleja
+/// (RF-002-09). Gana el cambio mas reciente.
+class SoldOutOverrides extends Table {
+  TextColumn get productId => text()();
+  BoolColumn get isSoldOut => boolean()();
+  DateTimeColumn get changedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {productId};
+}
+
+@DriftDatabase(
+  tables: [
+    Merchants,
+    StaffMembers,
+    Registers,
+    Outbox,
+    Settings,
+    Stations,
+    Categories,
+    Products,
+    ModifierGroups,
+    ModifierOptions,
+    ProductModifierGroups,
+    SoldOutOverrides,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(outbox, outbox.staffId);
+        for (final TableInfo<Table, Object?> table in [
+          stations,
+          categories,
+          products,
+          modifierGroups,
+          modifierOptions,
+          productModifierGroups,
+          soldOutOverrides,
+        ]) {
+          await m.createTable(table);
+        }
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

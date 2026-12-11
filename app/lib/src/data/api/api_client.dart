@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'api_errors.dart';
+import 'menu_models.dart';
 import 'models.dart';
 
 export 'api_errors.dart';
@@ -44,6 +45,12 @@ class ApiClient {
   Future<BootstrapDto> bootstrap(String token) async => BootstrapDto.fromJson(
     await _send('GET', '/api/v1/bootstrap', token: token),
   );
+
+  /// Carta si cambio desde [since] (spec 002).
+  Future<MenuDto> menu(String token, {required int since}) async =>
+      MenuDto.fromJson(
+        await _send('GET', '/api/v1/menu?since=$since', token: token),
+      );
 
   Future<PingDto> ping(String token) async =>
       PingDto.fromJson(await _send('GET', '/api/v1/ping', token: token));

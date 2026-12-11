@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Api\V1\Controllers\BootstrapController;
 use App\Http\Api\V1\Controllers\LinkRegisterController;
+use App\Http\Api\V1\Controllers\MenuController;
 use App\Http\Api\V1\Controllers\PingController;
 use App\Http\Middleware\AuthenticateRegister;
 use Illuminate\Support\Facades\Route;
@@ -19,5 +20,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware([AuthenticateRegister::class, 'throttle:register-api'])->group(function (): void {
         Route::get('bootstrap', BootstrapController::class)->name('bootstrap');
         Route::get('ping', PingController::class)->name('ping');
+        Route::get('menu', MenuController::class)->name('menu');
     });
 });

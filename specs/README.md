@@ -28,7 +28,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | Spec | Tema | Fase | Estado |
 | --- | --- | --- | --- |
 | [001-plataforma-base](./001-plataforma-base/spec.md) | Cuenta, panel, usuarios con PIN y cajas vinculadas (con plan y tareas) | 1 | Implementada |
-| [002-carta-en-la-nube](./002-carta-en-la-nube/spec.md) | Carta por versiones, agotados e importacion de Cartica | 1 | Borrador |
+| [002-carta-en-la-nube](./002-carta-en-la-nube/spec.md) | Carta por versiones, agotados e importacion de Cartica | 1 | Implementada |
 | [003-pedido-y-cobro](./003-pedido-y-cobro/spec.md) | Mesas, mostrador, domicilio, pagos mixtos y numeracion por caja | 1 | Borrador |
 | [004-sincronizacion](./004-sincronizacion/spec.md) | Eventos con ULID, bandeja de salida e idempotencia | 1 | Borrador |
 | [005-impresion](./005-impresion/spec.md) | Comanda por estacion y ticket en impresoras termicas | 1 | Borrador |

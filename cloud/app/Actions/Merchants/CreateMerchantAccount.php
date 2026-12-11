@@ -6,6 +6,7 @@ namespace App\Actions\Merchants;
 
 use App\Actions\Legal\RecordLegalAcceptance;
 use App\Models\Merchant;
+use App\Models\Station;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
@@ -42,6 +43,10 @@ final readonly class CreateMerchantAccount
                 'phone' => $phone,
                 'password' => $password,
             ]);
+
+            // La cuenta nace con una estacion para que las comandas tengan a
+            // donde ir desde el primer producto (spec 002).
+            Station::query()->create(['merchant_id' => $merchant->id, 'name' => 'Cocina']);
 
             $this->recordLegalAcceptance->handle($user, $ipAddress);
 

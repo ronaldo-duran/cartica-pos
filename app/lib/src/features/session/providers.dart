@@ -9,7 +9,10 @@ import '../../data/api/api_client.dart';
 import '../../data/db/database.dart';
 import '../../data/secure/token_store.dart';
 import '../auth/pin_authenticator.dart';
+import '../events/event_recorder.dart';
 import '../linking/link_service.dart';
+import '../menu/menu_repository.dart';
+import '../menu/menu_sync.dart';
 import 'local_store.dart';
 
 /// Dependencias de la app. `main` y las pruebas sobreescriben la base, el
@@ -59,5 +62,27 @@ final pinAuthenticatorProvider = Provider<PinAuthenticator>(
   (ref) => PinAuthenticator(
     ref.watch(localStoreProvider),
     clock: ref.watch(clockProvider),
+  ),
+);
+
+final eventRecorderProvider = Provider<EventRecorder>(
+  (ref) => EventRecorder(
+    ref.watch(databaseProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final menuRepositoryProvider = Provider<MenuRepository>(
+  (ref) => MenuRepository(
+    ref.watch(databaseProvider),
+    ref.watch(eventRecorderProvider),
+  ),
+);
+
+final menuSyncProvider = Provider<MenuSync>(
+  (ref) => MenuSync(
+    api: ref.watch(apiClientProvider),
+    tokens: ref.watch(tokenStoreProvider),
+    menu: ref.watch(menuRepositoryProvider),
   ),
 );

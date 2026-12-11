@@ -23,4 +23,20 @@ void main() {
       expect(source, isNot(contains('package:drift')));
     });
   }
+
+  test('el dinero nunca es double (RNF-002-02)', () {
+    final sources = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'));
+    for (final file in sources) {
+      final source = file.readAsStringSync();
+      expect(source, isNot(contains('RealColumn')), reason: file.path);
+      expect(
+        RegExp(r'double\s+(price|total|amount|subtotal)').hasMatch(source),
+        isFalse,
+        reason: file.path,
+      );
+    }
+  });
 }

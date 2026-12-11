@@ -141,4 +141,76 @@ void main() {
     expect(find.byKey(const Key('revoked-message')), findsOneWidget);
     expect(find.textContaining('1 pendientes se conservan'), findsOneWidget);
   });
+
+  testWidgets('baja la carta al vincular y marca agotado sin internet', (
+    tester,
+  ) async {
+    cloud
+      ..on('/api/v1/registers/link', 201, bootstrapJson(withToken: true))
+      ..on('/api/v1/bootstrap', 200, bootstrapJson())
+      ..on(
+        '/api/v1/menu',
+        200,
+        contractExample('menu')
+          ..['products'] = [
+            {
+              ...((contractExample('menu')['products']! as List<Object?>).first!
+                  as Map<String, Object?>),
+              'sold_out_changed_at': null,
+            },
+          ],
+      );
+    await start(tester);
+
+    await tester.enterText(find.byKey(const Key('link-code')), 'ABCD2345');
+    await tester.tap(find.byKey(const Key('link-submit')));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pumpAndSettle();
+    }
+    await typePin(tester, '1111');
+
+    cloud.offline = true;
+    await tester.tap(find.byKey(const Key('open-menu')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Empanada'), findsOneWidget);
+    expect(find.text(r'$ 2.500'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const Key('sold-out-01JF0000000000000000000012')),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(r'Agotado · $ 2.500'), findsOneWidget);
+    final events = await tester.runAsync(() => db.select(db.outbox).get());
+    expect(events!.single.type, 'product.availability_changed');
+    expect(events.single.staffId, '01JF0000000000000000000002');
+  });
+
+  testWidgets('sin carta lo explica', (tester) async {
+    await tester.runAsync(() async {
+      await LocalStore(db).saveBootstrap(
+        BootstrapDto.fromJson(bootstrapJson()),
+        now: DateTime.utc(2026),
+      );
+      await LocalStore(db).setLinkState(LinkState.linked);
+    });
+    tokens.token = 'crt_t';
+    cloud.offline = true;
+    await start(tester);
+    await typePin(tester, '1111');
+
+    await tester.tap(find.byKey(const Key('open-menu')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('menu-empty')), findsOneWidget);
+  });
 }

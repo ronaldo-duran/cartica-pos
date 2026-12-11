@@ -55,3 +55,21 @@ inactivas con `is_active: false` para que la caja las saque de su copia.
 Con token. Salida 200: `examples/ping.json`. La caja usa `server_time` para
 medir el desfase de su reloj y `min_app_version` para avisar que debe
 actualizarse.
+
+### `GET /api/v1/menu?since=N` (spec 002)
+
+Con token. `since` es la version de carta que tiene la caja (`-1` o vacio si
+no tiene ninguna).
+
+- Si la carta no cambio: `examples/menu-unchanged.json`.
+- Si cambio: la carta **completa** en `examples/menu.json`. La caja la aplica
+  entera en una transaccion o no la aplica (CA-002-02).
+
+Notas:
+
+- Solo viajan categorias, productos y opciones activos. Lo que falta en la
+  respuesta se borra de la caja (RF-002-08).
+- `station_id` puede ser `null` (el producto no genera comanda).
+- `sold_out_changed_at` puede ser `null` si nunca se marco agotado. La caja
+  compara esa hora con sus propios cambios sin subir y gana el mas reciente
+  (RF-002-09).
