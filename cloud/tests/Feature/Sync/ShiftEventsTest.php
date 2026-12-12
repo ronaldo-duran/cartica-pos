@@ -68,7 +68,7 @@ it('abre, mueve efectivo y cierra con cuadre calculado desde los hechos', functi
     expect($shift->opened_by)->toBe($this->staff->id)
         ->and($shift->opening_cash)->toBe(50000)
         ->and($shift->closed_at)->not->toBeNull()
-        ->and($shift->counted)->toBe(['cash' => 42000, 'transfer' => 0, 'card' => 0])
+        ->and($shift->counted)->toBe(['cash' => 42000, 'transfer' => 0, 'card' => 0, 'breb' => 0])
         ->and($ledger->expected(PaymentMethod::Cash))->toBe(43000)
         ->and($ledger->difference($shift, PaymentMethod::Cash))->toBe(-1000)
         ->and($ledger->expected(PaymentMethod::Transfer))->toBe(0)

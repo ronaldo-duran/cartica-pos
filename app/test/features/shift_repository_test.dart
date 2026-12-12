@@ -79,8 +79,18 @@ void main() {
     ]);
     final closed = jsonDecode(recorded.last.payload) as Map<String, Object?>;
     expect(closed['shift_id'], shift.id);
-    expect(closed['counted'], {'cash': 158000, 'transfer': 80000, 'card': 0});
-    expect(closed['expected'], {'cash': 160000, 'transfer': 80000, 'card': 0});
+    expect(closed['counted'], {
+      'cash': 158000,
+      'transfer': 80000,
+      'card': 0,
+      'breb': 0,
+    });
+    expect(closed['expected'], {
+      'cash': 160000,
+      'transfer': 80000,
+      'card': 0,
+      'breb': 0,
+    });
     expect(recorded.every((e) => e.staffId == 'S1'), isTrue);
   });
 

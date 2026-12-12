@@ -6738,6 +6738,51 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _confirmationMeta = const VerificationMeta(
+    'confirmation',
+  );
+  @override
+  late final GeneratedColumn<String> confirmation = GeneratedColumn<String>(
+    'confirmation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _smsSenderMeta = const VerificationMeta(
+    'smsSender',
+  );
+  @override
+  late final GeneratedColumn<String> smsSender = GeneratedColumn<String>(
+    'sms_sender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _smsReceivedAtMeta = const VerificationMeta(
+    'smsReceivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> smsReceivedAt =
+      GeneratedColumn<DateTime>(
+        'sms_received_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _smsReferenceMeta = const VerificationMeta(
+    'smsReference',
+  );
+  @override
+  late final GeneratedColumn<String> smsReference = GeneratedColumn<String>(
+    'sms_reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6746,6 +6791,10 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     method,
     amount,
     createdAt,
+    confirmation,
+    smsSender,
+    smsReceivedAt,
+    smsReference,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6804,6 +6853,39 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('confirmation')) {
+      context.handle(
+        _confirmationMeta,
+        confirmation.isAcceptableOrUnknown(
+          data['confirmation']!,
+          _confirmationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sms_sender')) {
+      context.handle(
+        _smsSenderMeta,
+        smsSender.isAcceptableOrUnknown(data['sms_sender']!, _smsSenderMeta),
+      );
+    }
+    if (data.containsKey('sms_received_at')) {
+      context.handle(
+        _smsReceivedAtMeta,
+        smsReceivedAt.isAcceptableOrUnknown(
+          data['sms_received_at']!,
+          _smsReceivedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sms_reference')) {
+      context.handle(
+        _smsReferenceMeta,
+        smsReference.isAcceptableOrUnknown(
+          data['sms_reference']!,
+          _smsReferenceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6837,6 +6919,22 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      confirmation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}confirmation'],
+      ),
+      smsSender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_sender'],
+      ),
+      smsReceivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}sms_received_at'],
+      ),
+      smsReference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_reference'],
+      ),
     );
   }
 
@@ -6853,6 +6951,13 @@ class Payment extends DataClass implements Insertable<Payment> {
   final String method;
   final int amount;
   final DateTime createdAt;
+
+  /// Bre-B: `sms` o `manual`, y del SMS solo remitente, hora y los ultimos
+  /// 4 de la referencia (RNF-014-01; desde la version 8).
+  final String? confirmation;
+  final String? smsSender;
+  final DateTime? smsReceivedAt;
+  final String? smsReference;
   const Payment({
     required this.id,
     required this.orderId,
@@ -6860,6 +6965,10 @@ class Payment extends DataClass implements Insertable<Payment> {
     required this.method,
     required this.amount,
     required this.createdAt,
+    this.confirmation,
+    this.smsSender,
+    this.smsReceivedAt,
+    this.smsReference,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6870,6 +6979,18 @@ class Payment extends DataClass implements Insertable<Payment> {
     map['method'] = Variable<String>(method);
     map['amount'] = Variable<int>(amount);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || confirmation != null) {
+      map['confirmation'] = Variable<String>(confirmation);
+    }
+    if (!nullToAbsent || smsSender != null) {
+      map['sms_sender'] = Variable<String>(smsSender);
+    }
+    if (!nullToAbsent || smsReceivedAt != null) {
+      map['sms_received_at'] = Variable<DateTime>(smsReceivedAt);
+    }
+    if (!nullToAbsent || smsReference != null) {
+      map['sms_reference'] = Variable<String>(smsReference);
+    }
     return map;
   }
 
@@ -6881,6 +7002,18 @@ class Payment extends DataClass implements Insertable<Payment> {
       method: Value(method),
       amount: Value(amount),
       createdAt: Value(createdAt),
+      confirmation: confirmation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(confirmation),
+      smsSender: smsSender == null && nullToAbsent
+          ? const Value.absent()
+          : Value(smsSender),
+      smsReceivedAt: smsReceivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(smsReceivedAt),
+      smsReference: smsReference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(smsReference),
     );
   }
 
@@ -6896,6 +7029,10 @@ class Payment extends DataClass implements Insertable<Payment> {
       method: serializer.fromJson<String>(json['method']),
       amount: serializer.fromJson<int>(json['amount']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      confirmation: serializer.fromJson<String?>(json['confirmation']),
+      smsSender: serializer.fromJson<String?>(json['smsSender']),
+      smsReceivedAt: serializer.fromJson<DateTime?>(json['smsReceivedAt']),
+      smsReference: serializer.fromJson<String?>(json['smsReference']),
     );
   }
   @override
@@ -6908,6 +7045,10 @@ class Payment extends DataClass implements Insertable<Payment> {
       'method': serializer.toJson<String>(method),
       'amount': serializer.toJson<int>(amount),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'confirmation': serializer.toJson<String?>(confirmation),
+      'smsSender': serializer.toJson<String?>(smsSender),
+      'smsReceivedAt': serializer.toJson<DateTime?>(smsReceivedAt),
+      'smsReference': serializer.toJson<String?>(smsReference),
     };
   }
 
@@ -6918,6 +7059,10 @@ class Payment extends DataClass implements Insertable<Payment> {
     String? method,
     int? amount,
     DateTime? createdAt,
+    Value<String?> confirmation = const Value.absent(),
+    Value<String?> smsSender = const Value.absent(),
+    Value<DateTime?> smsReceivedAt = const Value.absent(),
+    Value<String?> smsReference = const Value.absent(),
   }) => Payment(
     id: id ?? this.id,
     orderId: orderId ?? this.orderId,
@@ -6925,6 +7070,12 @@ class Payment extends DataClass implements Insertable<Payment> {
     method: method ?? this.method,
     amount: amount ?? this.amount,
     createdAt: createdAt ?? this.createdAt,
+    confirmation: confirmation.present ? confirmation.value : this.confirmation,
+    smsSender: smsSender.present ? smsSender.value : this.smsSender,
+    smsReceivedAt: smsReceivedAt.present
+        ? smsReceivedAt.value
+        : this.smsReceivedAt,
+    smsReference: smsReference.present ? smsReference.value : this.smsReference,
   );
   Payment copyWithCompanion(PaymentsCompanion data) {
     return Payment(
@@ -6934,6 +7085,16 @@ class Payment extends DataClass implements Insertable<Payment> {
       method: data.method.present ? data.method.value : this.method,
       amount: data.amount.present ? data.amount.value : this.amount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      confirmation: data.confirmation.present
+          ? data.confirmation.value
+          : this.confirmation,
+      smsSender: data.smsSender.present ? data.smsSender.value : this.smsSender,
+      smsReceivedAt: data.smsReceivedAt.present
+          ? data.smsReceivedAt.value
+          : this.smsReceivedAt,
+      smsReference: data.smsReference.present
+          ? data.smsReference.value
+          : this.smsReference,
     );
   }
 
@@ -6945,14 +7106,28 @@ class Payment extends DataClass implements Insertable<Payment> {
           ..write('shiftId: $shiftId, ')
           ..write('method: $method, ')
           ..write('amount: $amount, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('confirmation: $confirmation, ')
+          ..write('smsSender: $smsSender, ')
+          ..write('smsReceivedAt: $smsReceivedAt, ')
+          ..write('smsReference: $smsReference')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, orderId, shiftId, method, amount, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    orderId,
+    shiftId,
+    method,
+    amount,
+    createdAt,
+    confirmation,
+    smsSender,
+    smsReceivedAt,
+    smsReference,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6962,7 +7137,11 @@ class Payment extends DataClass implements Insertable<Payment> {
           other.shiftId == this.shiftId &&
           other.method == this.method &&
           other.amount == this.amount &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.confirmation == this.confirmation &&
+          other.smsSender == this.smsSender &&
+          other.smsReceivedAt == this.smsReceivedAt &&
+          other.smsReference == this.smsReference);
 }
 
 class PaymentsCompanion extends UpdateCompanion<Payment> {
@@ -6972,6 +7151,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
   final Value<String> method;
   final Value<int> amount;
   final Value<DateTime> createdAt;
+  final Value<String?> confirmation;
+  final Value<String?> smsSender;
+  final Value<DateTime?> smsReceivedAt;
+  final Value<String?> smsReference;
   final Value<int> rowid;
   const PaymentsCompanion({
     this.id = const Value.absent(),
@@ -6980,6 +7163,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     this.method = const Value.absent(),
     this.amount = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.confirmation = const Value.absent(),
+    this.smsSender = const Value.absent(),
+    this.smsReceivedAt = const Value.absent(),
+    this.smsReference = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PaymentsCompanion.insert({
@@ -6989,6 +7176,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     required String method,
     required int amount,
     required DateTime createdAt,
+    this.confirmation = const Value.absent(),
+    this.smsSender = const Value.absent(),
+    this.smsReceivedAt = const Value.absent(),
+    this.smsReference = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        orderId = Value(orderId),
@@ -7003,6 +7194,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     Expression<String>? method,
     Expression<int>? amount,
     Expression<DateTime>? createdAt,
+    Expression<String>? confirmation,
+    Expression<String>? smsSender,
+    Expression<DateTime>? smsReceivedAt,
+    Expression<String>? smsReference,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7012,6 +7207,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
       if (method != null) 'method': method,
       if (amount != null) 'amount': amount,
       if (createdAt != null) 'created_at': createdAt,
+      if (confirmation != null) 'confirmation': confirmation,
+      if (smsSender != null) 'sms_sender': smsSender,
+      if (smsReceivedAt != null) 'sms_received_at': smsReceivedAt,
+      if (smsReference != null) 'sms_reference': smsReference,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7023,6 +7222,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     Value<String>? method,
     Value<int>? amount,
     Value<DateTime>? createdAt,
+    Value<String?>? confirmation,
+    Value<String?>? smsSender,
+    Value<DateTime?>? smsReceivedAt,
+    Value<String?>? smsReference,
     Value<int>? rowid,
   }) {
     return PaymentsCompanion(
@@ -7032,6 +7235,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
       method: method ?? this.method,
       amount: amount ?? this.amount,
       createdAt: createdAt ?? this.createdAt,
+      confirmation: confirmation ?? this.confirmation,
+      smsSender: smsSender ?? this.smsSender,
+      smsReceivedAt: smsReceivedAt ?? this.smsReceivedAt,
+      smsReference: smsReference ?? this.smsReference,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7057,6 +7264,18 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (confirmation.present) {
+      map['confirmation'] = Variable<String>(confirmation.value);
+    }
+    if (smsSender.present) {
+      map['sms_sender'] = Variable<String>(smsSender.value);
+    }
+    if (smsReceivedAt.present) {
+      map['sms_received_at'] = Variable<DateTime>(smsReceivedAt.value);
+    }
+    if (smsReference.present) {
+      map['sms_reference'] = Variable<String>(smsReference.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7072,6 +7291,10 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
           ..write('method: $method, ')
           ..write('amount: $amount, ')
           ..write('createdAt: $createdAt, ')
+          ..write('confirmation: $confirmation, ')
+          ..write('smsSender: $smsSender, ')
+          ..write('smsReceivedAt: $smsReceivedAt, ')
+          ..write('smsReference: $smsReference, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11193,6 +11416,10 @@ typedef $$PaymentsTableCreateCompanionBuilder = PaymentsCompanion Function({
   required String method,
   required int amount,
   required DateTime createdAt,
+  Value<String?> confirmation,
+  Value<String?> smsSender,
+  Value<DateTime?> smsReceivedAt,
+  Value<String?> smsReference,
   Value<int> rowid,
 });
 typedef $$PaymentsTableUpdateCompanionBuilder = PaymentsCompanion Function({
@@ -11202,6 +11429,10 @@ typedef $$PaymentsTableUpdateCompanionBuilder = PaymentsCompanion Function({
   Value<String> method,
   Value<int> amount,
   Value<DateTime> createdAt,
+  Value<String?> confirmation,
+  Value<String?> smsSender,
+  Value<DateTime?> smsReceivedAt,
+  Value<String?> smsReference,
   Value<int> rowid,
 });
 
@@ -11241,6 +11472,26 @@ class $$PaymentsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get confirmation => $composableBuilder(
+    column: $table.confirmation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get smsReceivedAt => $composableBuilder(
+    column: $table.smsReceivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get smsReference => $composableBuilder(
+    column: $table.smsReference,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -11283,6 +11534,26 @@ class $$PaymentsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get confirmation => $composableBuilder(
+    column: $table.confirmation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get smsReceivedAt => $composableBuilder(
+    column: $table.smsReceivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get smsReference => $composableBuilder(
+    column: $table.smsReference,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PaymentsTableAnnotationComposer
@@ -11311,6 +11582,24 @@ class $$PaymentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get confirmation => $composableBuilder(
+    column: $table.confirmation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get smsSender =>
+      $composableBuilder(column: $table.smsSender, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get smsReceivedAt => $composableBuilder(
+    column: $table.smsReceivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get smsReference => $composableBuilder(
+    column: $table.smsReference,
+    builder: (column) => column,
+  );
 }
 
 class $$PaymentsTableTableManager
@@ -11347,6 +11636,10 @@ class $$PaymentsTableTableManager
                 Value<String> method = const Value.absent(),
                 Value<int> amount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> confirmation = const Value.absent(),
+                Value<String?> smsSender = const Value.absent(),
+                Value<DateTime?> smsReceivedAt = const Value.absent(),
+                Value<String?> smsReference = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PaymentsCompanion(
                 id: id,
@@ -11355,6 +11648,10 @@ class $$PaymentsTableTableManager
                 method: method,
                 amount: amount,
                 createdAt: createdAt,
+                confirmation: confirmation,
+                smsSender: smsSender,
+                smsReceivedAt: smsReceivedAt,
+                smsReference: smsReference,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11365,6 +11662,10 @@ class $$PaymentsTableTableManager
                 required String method,
                 required int amount,
                 required DateTime createdAt,
+                Value<String?> confirmation = const Value.absent(),
+                Value<String?> smsSender = const Value.absent(),
+                Value<DateTime?> smsReceivedAt = const Value.absent(),
+                Value<String?> smsReference = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PaymentsCompanion.insert(
                 id: id,
@@ -11373,6 +11674,10 @@ class $$PaymentsTableTableManager
                 method: method,
                 amount: amount,
                 createdAt: createdAt,
+                confirmation: confirmation,
+                smsSender: smsSender,
+                smsReceivedAt: smsReceivedAt,
+                smsReference: smsReference,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

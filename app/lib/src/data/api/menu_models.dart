@@ -1,6 +1,7 @@
 /// Carta de `GET /api/v1/menu` (docs/contracts/api-v1.md, spec 002).
 library;
 
+import 'breb_models.dart';
 import 'floor_models.dart';
 
 class MenuDto {
@@ -12,6 +13,7 @@ class MenuDto {
     this.products = const [],
     this.modifierGroups = const [],
     this.floor = const [],
+    this.breb,
   });
 
   factory MenuDto.fromJson(Map<String, Object?> json) {
@@ -40,6 +42,9 @@ class MenuDto {
           .map(ModifierGroupDto.fromJson)
           .toList(),
       floor: list('floor').map(FloorArea.fromJson).toList(),
+      breb: json['breb'] is Map<String, Object?>
+          ? BrebConfig.fromJson(json['breb']! as Map<String, Object?>)
+          : null,
     );
   }
 
@@ -52,6 +57,9 @@ class MenuDto {
 
   /// Plano del restaurante (spec 017). Vacio si el comercio no lo dibujo.
   final List<FloorArea> floor;
+
+  /// Cobro por Bre-B (spec 014). Null si el comercio no lo usa.
+  final BrebConfig? breb;
 }
 
 class StationDto {

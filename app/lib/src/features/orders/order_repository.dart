@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../core/ulid.dart';
 import '../../data/db/database.dart';
 import '../../money/payment_method.dart';
+import '../breb/sms_parser.dart';
 import '../events/event_recorder.dart';
 import '../menu/menu_repository.dart';
 import '../session/local_store.dart';
@@ -23,6 +24,16 @@ const eventBillRequested = 'order.bill_requested';
 const eventTableChanged = 'order.table_changed';
 
 enum OrderStatus { open, paid, voided }
+
+/// Como se confirmo un pago Bre-B (RF-014-02, RF-014-04).
+class BrebConfirmation {
+  const BrebConfirmation.manual() : sms = null;
+  const BrebConfirmation.bySms(BrebSms this.sms);
+
+  final BrebSms? sms;
+
+  String get kind => sms == null ? 'manual' : 'sms';
+}
 
 class OrderException implements Exception {
   const OrderException(this.message);
@@ -635,9 +646,14 @@ class OrderRepository {
     int transfer = 0,
     int card = 0,
     int cashTendered = 0,
+    int breb = 0,
+    BrebConfirmation? brebConfirmation,
   }) async {
     if (!canHandleCash(staff.role)) {
       throw const OrderException('Tu rol no cobra.');
+    }
+    if (breb > 0 && brebConfirmation == null) {
+      throw const OrderException('Falta confirmar el pago Bre-B.');
     }
     return _db.transaction(() async {
       final shift = await _openShift();
@@ -651,6 +667,7 @@ class OrderRepository {
         transfer: transfer,
         card: card,
         cashTendered: cashTendered,
+        breb: breb,
       );
       final problem = settlement.problem;
       if (problem != null) {
@@ -663,10 +680,13 @@ class OrderRepository {
         (PaymentMethod.cash, settlement.cash),
         (PaymentMethod.transfer, transfer),
         (PaymentMethod.card, card),
+        (PaymentMethod.breb, breb),
       ]) {
         if (amount <= 0) {
           continue;
         }
+        final isBreb = method == PaymentMethod.breb;
+        final sms = isBreb ? brebConfirmation?.sms : null;
         await _db
             .into(_db.payments)
             .insert(
@@ -677,9 +697,26 @@ class OrderRepository {
                 method: method.name,
                 amount: amount,
                 createdAt: _now(),
+                confirmation: Value(isBreb ? brebConfirmation?.kind : null),
+                smsSender: Value(sms?.sender),
+                smsReceivedAt: Value(sms?.receivedAt),
+                smsReference: Value(sms?.reference),
               ),
             );
-        payments.add({'method': method.name, 'amount': amount});
+        payments.add({
+          'method': method.name,
+          'amount': amount,
+          if (isBreb) ...{
+            'confirmation': brebConfirmation?.kind,
+            'sms': sms == null
+                ? null
+                : {
+                    'sender': sms.sender,
+                    'received_at': sms.receivedAt.toUtc().toIso8601String(),
+                    'reference_last4': sms.reference,
+                  },
+          },
+        });
       }
       await (_db.update(_db.orders)..where((o) => o.id.equals(orderId))).write(
         OrdersCompanion(
@@ -798,6 +835,22 @@ class OrderRepository {
     return [for (final r in rows) await _view(r)];
   }
 
+  /// Un SMS ya confirmo un pago guardado (RF-014-02), aun si la app se
+  /// cerro entre tanto.
+  Future<bool> smsAlreadyUsed(BrebSms sms) async {
+    final row =
+        await (_db.select(_db.payments)
+              ..where(
+                (p) =>
+                    p.smsSender.equals(sms.sender) &
+                    p.smsReceivedAt.equals(sms.receivedAt) &
+                    p.amount.equals(sms.amount),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
   Future<OrderView> get(String orderId) async {
     final row = await (_db.select(
       _db.orders,
@@ -902,6 +955,26 @@ class OrderRepository {
       throw const OrderException('Tu rol no toma pedidos.');
     }
   }
+}
+
+/// Pagos Bre-B del turno por como se confirmaron (RF-014-07).
+Future<({int sms, int manual})> brebSplit(
+  AppDatabase db,
+  String shiftId,
+) async {
+  final rows =
+      await (db.select(db.payments).join([
+            innerJoin(db.orders, db.orders.id.equalsExp(db.payments.orderId)),
+          ])..where(
+            db.payments.shiftId.equals(shiftId) &
+                db.payments.method.equals(PaymentMethod.breb.name) &
+                db.orders.status.equals(OrderStatus.paid.name),
+          ))
+          .get();
+  final sms = rows
+      .where((r) => r.readTable(db.payments).confirmation == 'sms')
+      .length;
+  return (sms: sms, manual: rows.length - sms);
 }
 
 /// Ventas del turno desde los pagos de pedidos no anulados (RF-006-07).

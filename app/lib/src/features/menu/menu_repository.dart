@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../data/api/breb_models.dart';
 import '../../data/api/floor_models.dart';
 import '../../data/api/menu_models.dart';
 import '../../data/db/database.dart';
@@ -72,6 +73,7 @@ class MenuRepository {
 
   static const versionKey = 'menu_version';
   static const floorKey = 'menu_floor';
+  static const brebKey = 'menu_breb';
   static const eventSoldOut = 'product.availability_changed';
 
   final AppDatabase _db;
@@ -168,8 +170,22 @@ class MenuRepository {
         floorKey,
         jsonEncode([for (final a in menu.floor) a.toJson()]),
       );
+      final breb = menu.breb;
+      if (breb == null) {
+        await _db.deleteSetting(brebKey);
+      } else {
+        await _db.writeSetting(brebKey, jsonEncode(breb.toJson()));
+      }
       await _db.writeSetting(versionKey, '${menu.version}');
     });
+  }
+
+  /// Llave, QR y reglas del SMS de Bre-B; null si no cobra por Bre-B.
+  Future<BrebConfig?> brebConfig() async {
+    final raw = await _db.readSetting(brebKey);
+    return raw == null
+        ? null
+        : BrebConfig.fromJson(jsonDecode(raw) as Map<String, Object?>);
   }
 
   /// La carta como la entrega la nube (`GET /api/v1/menu`), con los agotados
@@ -230,6 +246,7 @@ class MenuRepository {
           },
       ],
       'floor': [for (final a in await floor()) a.toJson()],
+      'breb': (await brebConfig())?.toJson(),
     };
   }
 

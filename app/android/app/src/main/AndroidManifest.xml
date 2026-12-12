@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Instalar la version nueva sin tienda; Android pide confirmar (spec 009). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Confirmar cobros Bre-B con el SMS del banco (spec 014). Se pide solo
+         cuando el dueno activa la funcion. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <application
         android:label="Cartica POS"
         android:name="${applicationName}"

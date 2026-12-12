@@ -84,11 +84,15 @@ void main() {
         NativeDatabase(
           file,
           setup: (raw) {
-            if (raw.userVersion == 7) {
+            if (raw.userVersion == 8) {
               raw
                 ..execute('ALTER TABLE orders DROP COLUMN cash_tendered')
                 ..execute('ALTER TABLE orders DROP COLUMN bill_requested_at')
                 ..execute('DROP TABLE paired_devices')
+                ..execute('ALTER TABLE payments DROP COLUMN confirmation')
+                ..execute('ALTER TABLE payments DROP COLUMN sms_sender')
+                ..execute('ALTER TABLE payments DROP COLUMN sms_received_at')
+                ..execute('ALTER TABLE payments DROP COLUMN sms_reference')
                 ..execute(
                   'INSERT INTO orders (id, number, sequence, kind, status, '
                   'created_by, created_at) VALUES '

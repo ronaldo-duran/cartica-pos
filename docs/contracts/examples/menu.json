@@ -76,5 +76,13 @@
         }
       ]
     }
-  ]
+  ],
+  "breb": {
+    "key": "@asaderodeejemplo",
+    "qr": null,
+    "senders": [
+      "85954"
+    ],
+    "phrase": null
+  }
 }

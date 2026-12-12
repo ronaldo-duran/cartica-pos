@@ -1,6 +1,6 @@
 # 014 · Cobro con QR Bre-B confirmado por SMS
 
-- **Estado:** Aprobada (Ronaldo la pidio el 2026-12-11)
+- **Estado:** Implementada (Ronaldo la pidio el 2026-12-11)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-11
 - **Depende de:** 003, 006, 011
@@ -105,6 +105,41 @@ confirmo cada pago.
 | PA-014-01 | ¿Que banco usa el piloto para Bre-B y como es su SMS? | Ronaldo | Abierta: mientras tanto, formatos comunes y frase configurable |
 | PA-014-02 | Costos por transaccion y quien los asume. | Ronaldo | Resuelta 2026-12-11: el dinero va directo a la cuenta del comercio; el POS no interviene ni cobra comision. Lo que cobre el banco es entre el comercio y su banco |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- La espera vive **en memoria** de la caja. Si la app se cierra con un cobro
+  esperando, el pedido sigue abierto y se cobra de nuevo (o se confirma a
+  mano). Asi no hay un estado "a medio cobrar" en la base ni en la nube.
+- Al cobrar, la caja guarda el pago con `confirmation` (`sms` o `manual`) y,
+  si fue por SMS, `sms_sender`, `sms_received_at` y `sms_reference` (4
+  caracteres). La nube guarda lo mismo en `payments` y el turno del panel
+  muestra "N por SMS · M a mano".
+- "Un SMS confirma un solo pago" se revisa dos veces: en memoria por huella
+  (remitente, valor, hora, referencia) y en la base, por si la app se
+  reinicio con el SMS ya usado.
+- Se acepta un minuto de diferencia entre el reloj del banco y el de la
+  caja: un SMS fechado hasta 60 s antes de empezar la espera tambien cuenta.
+- Los formatos que se reconocen son palabras de dinero que **entra**
+  ("recibiste", "te enviaron", "abono", "pago recibido"...) y se descartan
+  las de dinero que sale ("enviaste", "compra", "retiro"...). El valor es el
+  primer monto con `$`, `COP` o `pesos` delante. La frase propia del panel
+  se suma a esa lista.
+- El celular con la SIM puede ser cualquier celular **emparejado** con la
+  caja principal (spec 011), aunque nadie entre con PIN: el reenvio usa la
+  llave del equipo, no una sesion. La caja vuelve a revisar el remitente
+  con su propia lista. Si la caja no responde, el celular guarda el SMS
+  leido en memoria y reintenta cada 5 segundos.
+- La llave y el QR no viajan al celular que reenvia: solo los remitentes y
+  la frase (`GET /v1/breb`).
+- El QR se guarda como PNG sin perdida y de maximo 600 px, para que se
+  pueda escanear; se manda en la carta como `data:` porque la caja lo
+  muestra sin internet.
+- La pantalla de cobro propone el efectivo que falta mientras el cajero no
+  lo toque, para no tener que restar a mano al combinar Bre-B con efectivo.
+- Si el cajero sale de la pantalla de espera, un aviso en el inicio de la
+  caja muestra los cobros que esperan o que se confirmaron, y desde ahi se
+  vuelve a la espera.
+
+## 11. Referencias
 
 - Specs 003, 006, 011. ADR 0006.

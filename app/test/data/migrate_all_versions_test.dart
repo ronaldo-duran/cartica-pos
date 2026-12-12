@@ -15,8 +15,8 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (var from = 1; from < 7; from++) {
-    test('del esquema $from al 7 conserva 20 eventos pendientes', () async {
+  for (var from = 1; from < 8; from++) {
+    test('del esquema $from al 8 conserva 20 eventos pendientes', () async {
       final schema = await verifier.schemaAt(from);
       final raw = schema.rawDatabase;
       final columns = from == 1
@@ -33,7 +33,7 @@ void main() {
 
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 7);
+      await verifier.migrateAndValidate(db, 8);
 
       final rows = await db.select(db.outbox).get();
       expect(rows, hasLength(20));

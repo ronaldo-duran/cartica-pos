@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Api\V1\Resources;
 
 use App\Models\Category;
+use App\Models\Merchant;
 use App\Models\ModifierGroup;
 use App\Models\ModifierOption;
 use App\Models\Product;
 use App\Models\Station;
 use App\Support\Floor\FloorLayout;
 use App\Support\Menu\MenuVersion;
+use App\Support\Photos\PhotoStore;
 
 /**
  * La carta completa del comercio en una version (RF-002-06).
@@ -96,6 +98,29 @@ final class MenuSnapshot
                 ->all(),
             // Plano del restaurante (spec 017). Vacio si el comercio no lo armo.
             'floor' => FloorLayout::export($merchantId, onlyActive: true)['areas'],
+            'breb' => self::breb($merchantId),
+        ];
+    }
+
+    /**
+     * Llave, QR y reglas del SMS de Bre-B (spec 014), o null si el comercio
+     * no cobra por Bre-B.
+     *
+     * @return array{key: string|null, qr: string|null, senders: list<string>, phrase: string|null}|null
+     */
+    private static function breb(string $merchantId): ?array
+    {
+        $merchant = Merchant::query()->find($merchantId);
+
+        if (! $merchant instanceof Merchant || ($merchant->breb_key === null && $merchant->breb_qr_path === null)) {
+            return null;
+        }
+
+        return [
+            'key' => $merchant->breb_key,
+            'qr' => PhotoStore::dataUri($merchant->breb_qr_path),
+            'senders' => array_values(array_filter($merchant->breb_senders ?? [], 'is_string')),
+            'phrase' => $merchant->breb_phrase,
         ];
     }
 }

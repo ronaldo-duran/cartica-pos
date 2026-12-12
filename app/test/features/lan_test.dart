@@ -1,6 +1,7 @@
 import 'package:cartica_pos/src/data/api/menu_models.dart';
 import 'package:cartica_pos/src/data/api/models.dart';
 import 'package:cartica_pos/src/data/db/database.dart';
+import 'package:cartica_pos/src/features/breb/sms_parser.dart';
 import 'package:cartica_pos/src/features/events/event_recorder.dart';
 import 'package:cartica_pos/src/features/lan/device_registry.dart';
 import 'package:cartica_pos/src/features/lan/lan_api.dart';
@@ -29,6 +30,7 @@ void main() {
   var now = DateTime.utc(2026, 12, 11, 18);
   final sent = <(String, int)>[];
   final bills = <String>[];
+  final smsIn = <BrebSms>[];
 
   const owner = Staff(
     id: '01JF0000000000000000000002',
@@ -41,6 +43,7 @@ void main() {
     now = DateTime.utc(2026, 12, 11, 18);
     sent.clear();
     bills.clear();
+    smsIn.clear();
     db = memoryDatabase();
     final store = LocalStore(db);
     await store.saveBootstrap(
@@ -87,6 +90,10 @@ void main() {
       clock: () => now,
       onSent: (order, batch) => sent.add((order.number, batch)),
       onBillRequested: (order) => bills.add(order.number),
+      onSms: (sms) async {
+        smsIn.add(sms);
+        return sms.amount == 58000;
+      },
     );
     server = LanServer(api);
     await server.start(port: 0);
@@ -314,4 +321,48 @@ void main() {
       'http://10.0.0.5:9000',
     );
   });
+
+  test(
+    'el celular con la SIM pasa los SMS de pago sin PIN (RF-014-05)',
+    () async {
+      final link = await pair();
+      final config = await client.brebConfig(link);
+      expect(config?.senders, ['85954']);
+      // La llave y el QR no viajan al celular.
+      expect(config?.key, isNull);
+
+      final sms = BrebSms(
+        sender: '85954',
+        amount: 58000,
+        receivedAt: now,
+        reference: '5432',
+      );
+      expect(await client.forwardSms(link, sms), isTrue);
+      expect(
+        await client.forwardSms(
+          link,
+          BrebSms(sender: '+57 85954', amount: 1000, receivedAt: now),
+        ),
+        isFalse,
+      );
+      expect(smsIn.map((s) => s.sender), ['85954', '5785954']);
+      expect(smsIn.first.reference, '5432');
+
+      await expectLater(
+        client.forwardSms(
+          link,
+          BrebSms(sender: '85954', amount: 0, receivedAt: now),
+        ),
+        throwsA(isA<LanRejected>()),
+      );
+      await registry.remove(link.deviceId);
+      await expectLater(
+        client.forwardSms(link, sms),
+        throwsA(
+          isA<LanRejected>().having((e) => e.deviceRevoked, 'revoked', isTrue),
+        ),
+      );
+      expect(smsIn, hasLength(2));
+    },
+  );
 }

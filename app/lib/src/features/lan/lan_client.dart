@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../data/api/breb_models.dart';
+import '../breb/sms_parser.dart';
 import '../orders/order_repository.dart';
 import 'lan_protocol.dart';
 
@@ -102,6 +104,31 @@ class LanClient {
       name: staff['name']! as String,
       role: staff['role']! as String,
     );
+  }
+
+  /// Remitentes y frase del SMS de Bre-B; null si la caja no cobra por
+  /// Bre-B. Solo pide la llave del equipo, no un PIN (RF-014-05).
+  Future<BrebConfig?> brebConfig(WaiterLink link) async {
+    final json = await _call(
+      'GET',
+      _uri(link, '/v1/breb'),
+      _device(link),
+      null,
+    );
+    final breb = json['breb'];
+    return breb is Map<String, Object?> ? BrebConfig.fromJson(breb) : null;
+  }
+
+  /// Le pasa a la caja un SMS de pago ya leido (solo los datos de
+  /// RNF-014-01).
+  Future<bool> forwardSms(WaiterLink link, BrebSms sms) async {
+    final json = await _call(
+      'POST',
+      _uri(link, '/v1/sms'),
+      _device(link),
+      sms.toJson(),
+    );
+    return json['matched'] == true;
   }
 
   Future<Map<String, Object?>> menu(WaiterLink link, WaiterSession s) =>

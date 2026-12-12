@@ -240,6 +240,13 @@ class Payments extends Table {
   IntColumn get amount => integer()();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Bre-B: `sms` o `manual`, y del SMS solo remitente, hora y los ultimos
+  /// 4 de la referencia (RNF-014-01; desde la version 8).
+  TextColumn get confirmation => text().nullable()();
+  TextColumn get smsSender => text().nullable()();
+  DateTimeColumn get smsReceivedAt => dateTime().nullable()();
+  TextColumn get smsReference => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -284,7 +291,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -324,6 +331,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await m.createTable(pairedDevices);
+      }
+      if (from >= 5 && from < 8) {
+        await m.addColumn(payments, payments.confirmation);
+        await m.addColumn(payments, payments.smsSender);
+        await m.addColumn(payments, payments.smsReceivedAt);
+        await m.addColumn(payments, payments.smsReference);
       }
     },
     beforeOpen: (details) async {

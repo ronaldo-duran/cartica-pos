@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Filament\Resources\Shifts\Pages\ListShifts;
 use App\Filament\Resources\Shifts\Pages\ViewShift;
 use App\Models\CashMovement;
+use App\Models\Payment;
 use App\Models\Shift;
 use App\Support\Shifts\ShiftLedger;
 use App\Support\Tenancy\Tenant;
@@ -96,6 +97,12 @@ class ShiftResource extends Resource
                     TextEntry::make('difference_'.$method->value)
                         ->label('Diferencia')
                         ->state(fn (Shift $record): string => self::money(ShiftLedger::for($record)->difference($record, $method))),
+                    ...($method === PaymentMethod::Breb ? [
+                        TextEntry::make('breb_confirmations')
+                            ->label('Como se confirmo')
+                            ->columnSpanFull()
+                            ->state(fn (Shift $record): string => self::brebSplit($record)),
+                    ] : []),
                 ]);
         }
 
@@ -131,5 +138,20 @@ class ShiftResource extends Resource
             'index' => ListShifts::route('/'),
             'view' => ViewShift::route('/{record}'),
         ];
+    }
+
+    /**
+     * Pagos Bre-B confirmados por SMS y a mano (RF-014-07).
+     */
+    public static function brebSplit(Shift $shift): string
+    {
+        $rows = Payment::query()
+            ->where('shift_id', $shift->id)
+            ->where('method', PaymentMethod::Breb->value)
+            ->whereHas('order', fn ($query) => $query->where('status', '!=', 'voided'))
+            ->get(['confirmation']);
+        $sms = $rows->where('confirmation', 'sms')->count();
+
+        return $sms.' por SMS · '.($rows->count() - $sms).' a mano';
     }
 }
