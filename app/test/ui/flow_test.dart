@@ -1,6 +1,8 @@
 import 'package:cartica_pos/src/data/api/models.dart';
 import 'package:cartica_pos/src/data/db/database.dart';
 import 'package:cartica_pos/src/data/secure/token_store.dart';
+import 'package:cartica_pos/src/features/lan/principal_controller.dart';
+import 'package:cartica_pos/src/features/lan/waiter_link_store.dart';
 import 'package:cartica_pos/src/features/session/local_store.dart';
 import 'package:cartica_pos/src/features/session/providers.dart';
 import 'package:cartica_pos/src/ui/app.dart';
@@ -30,6 +32,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           tokenStoreProvider.overrideWithValue(tokens),
           httpClientProvider.overrideWithValue(cloud.client),
+          waiterLinkStoreProvider.overrideWithValue(MemoryWaiterLinkStore()),
         ],
         child: const CarticaPosApp(),
       ),

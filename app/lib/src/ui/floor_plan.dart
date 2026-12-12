@@ -193,15 +193,26 @@ class _TableBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final busy = order != null;
+    final bill = order?.billRequested ?? false;
     final minutes = busy ? now.difference(order!.createdAt).inMinutes : 0;
-    final background = busy ? scheme.primary : scheme.surface;
-    final foreground = busy ? scheme.onPrimary : scheme.onSurface;
+    final background = bill
+        ? scheme.tertiary
+        : busy
+        ? scheme.primary
+        : scheme.surface;
+    final foreground = bill
+        ? scheme.onTertiary
+        : busy
+        ? scheme.onPrimary
+        : scheme.onSurface;
     final shape = table.shape == 'round'
         ? const StadiumBorder()
         : RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
     return Semantics(
       button: true,
-      label: busy
+      label: bill
+          ? 'Mesa ${table.name}, cuenta pedida, ${formatCop(order!.total)}'
+          : busy
           ? 'Mesa ${table.name}, ocupada, ${formatCop(order!.total)}'
           : 'Mesa ${table.name}, libre',
       child: Material(

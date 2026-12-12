@@ -105,6 +105,31 @@ void main() {
     expect(orders, hasLength(1));
   });
 
+  testWidgets(
+    'la caja pide la cuenta y cambia de mesa (RF-012-05, RF-012-07)',
+    (tester) async {
+      await load();
+      await show(tester);
+      await tap(tester, const Key('open-tables'));
+      await tap(tester, const Key('floor-table-4'));
+      await tap(tester, const Key('add-01JF0000000000000000000012'));
+      await tap(tester, const Key('item-add'));
+      await tap(tester, const Key('order-bill'));
+      expect(find.textContaining('Cuenta pedida'), findsWidgets);
+      expect(find.text('Tomo: Ana · Cuenta pedida'), findsOneWidget);
+
+      await tap(tester, const Key('order-move'));
+      await tester.enterText(find.byKey(const Key('ask-text')), '7');
+      await tap(tester, const Key('ask-ok'));
+      expect(find.text('Mesa 7 · C1-0001'), findsOneWidget);
+      final events = await db.select(db.outbox).get();
+      expect(
+        events.map((e) => e.type),
+        containsAll(['order.bill_requested', 'order.table_changed']),
+      );
+    },
+  );
+
   testWidgets('sin plano se escribe la mesa como antes (RF-017-06)', (
     tester,
   ) async {

@@ -4969,6 +4969,18 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _billRequestedAtMeta = const VerificationMeta(
+    'billRequestedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> billRequestedAt =
+      GeneratedColumn<DateTime>(
+        'bill_requested_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4989,6 +5001,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     paidAt,
     voidReason,
     cashTendered,
+    billRequestedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5139,6 +5152,15 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         ),
       );
     }
+    if (data.containsKey('bill_requested_at')) {
+      context.handle(
+        _billRequestedAtMeta,
+        billRequestedAt.isAcceptableOrUnknown(
+          data['bill_requested_at']!,
+          _billRequestedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5220,6 +5242,10 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         DriftSqlType.int,
         data['${effectivePrefix}cash_tendered'],
       ),
+      billRequestedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}bill_requested_at'],
+      ),
     );
   }
 
@@ -5254,6 +5280,9 @@ class Order extends DataClass implements Insertable<Order> {
   /// Efectivo que entrego el cliente, para reimprimir el ticket (spec 005;
   /// desde la version 6 del esquema).
   final int? cashTendered;
+
+  /// Cuenta pedida por el mesero o la caja (RF-012-05; desde la version 7).
+  final DateTime? billRequestedAt;
   const Order({
     required this.id,
     required this.number,
@@ -5273,6 +5302,7 @@ class Order extends DataClass implements Insertable<Order> {
     this.paidAt,
     this.voidReason,
     this.cashTendered,
+    this.billRequestedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5312,6 +5342,9 @@ class Order extends DataClass implements Insertable<Order> {
     }
     if (!nullToAbsent || cashTendered != null) {
       map['cash_tendered'] = Variable<int>(cashTendered);
+    }
+    if (!nullToAbsent || billRequestedAt != null) {
+      map['bill_requested_at'] = Variable<DateTime>(billRequestedAt);
     }
     return map;
   }
@@ -5354,6 +5387,9 @@ class Order extends DataClass implements Insertable<Order> {
       cashTendered: cashTendered == null && nullToAbsent
           ? const Value.absent()
           : Value(cashTendered),
+      billRequestedAt: billRequestedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billRequestedAt),
     );
   }
 
@@ -5381,6 +5417,7 @@ class Order extends DataClass implements Insertable<Order> {
       paidAt: serializer.fromJson<DateTime?>(json['paidAt']),
       voidReason: serializer.fromJson<String?>(json['voidReason']),
       cashTendered: serializer.fromJson<int?>(json['cashTendered']),
+      billRequestedAt: serializer.fromJson<DateTime?>(json['billRequestedAt']),
     );
   }
   @override
@@ -5405,6 +5442,7 @@ class Order extends DataClass implements Insertable<Order> {
       'paidAt': serializer.toJson<DateTime?>(paidAt),
       'voidReason': serializer.toJson<String?>(voidReason),
       'cashTendered': serializer.toJson<int?>(cashTendered),
+      'billRequestedAt': serializer.toJson<DateTime?>(billRequestedAt),
     };
   }
 
@@ -5427,6 +5465,7 @@ class Order extends DataClass implements Insertable<Order> {
     Value<DateTime?> paidAt = const Value.absent(),
     Value<String?> voidReason = const Value.absent(),
     Value<int?> cashTendered = const Value.absent(),
+    Value<DateTime?> billRequestedAt = const Value.absent(),
   }) => Order(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -5452,6 +5491,9 @@ class Order extends DataClass implements Insertable<Order> {
     paidAt: paidAt.present ? paidAt.value : this.paidAt,
     voidReason: voidReason.present ? voidReason.value : this.voidReason,
     cashTendered: cashTendered.present ? cashTendered.value : this.cashTendered,
+    billRequestedAt: billRequestedAt.present
+        ? billRequestedAt.value
+        : this.billRequestedAt,
   );
   Order copyWithCompanion(OrdersCompanion data) {
     return Order(
@@ -5489,6 +5531,9 @@ class Order extends DataClass implements Insertable<Order> {
       cashTendered: data.cashTendered.present
           ? data.cashTendered.value
           : this.cashTendered,
+      billRequestedAt: data.billRequestedAt.present
+          ? data.billRequestedAt.value
+          : this.billRequestedAt,
     );
   }
 
@@ -5512,7 +5557,8 @@ class Order extends DataClass implements Insertable<Order> {
           ..write('createdAt: $createdAt, ')
           ..write('paidAt: $paidAt, ')
           ..write('voidReason: $voidReason, ')
-          ..write('cashTendered: $cashTendered')
+          ..write('cashTendered: $cashTendered, ')
+          ..write('billRequestedAt: $billRequestedAt')
           ..write(')'))
         .toString();
   }
@@ -5537,6 +5583,7 @@ class Order extends DataClass implements Insertable<Order> {
     paidAt,
     voidReason,
     cashTendered,
+    billRequestedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -5559,7 +5606,8 @@ class Order extends DataClass implements Insertable<Order> {
           other.createdAt == this.createdAt &&
           other.paidAt == this.paidAt &&
           other.voidReason == this.voidReason &&
-          other.cashTendered == this.cashTendered);
+          other.cashTendered == this.cashTendered &&
+          other.billRequestedAt == this.billRequestedAt);
 }
 
 class OrdersCompanion extends UpdateCompanion<Order> {
@@ -5581,6 +5629,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
   final Value<DateTime?> paidAt;
   final Value<String?> voidReason;
   final Value<int?> cashTendered;
+  final Value<DateTime?> billRequestedAt;
   final Value<int> rowid;
   const OrdersCompanion({
     this.id = const Value.absent(),
@@ -5601,6 +5650,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.paidAt = const Value.absent(),
     this.voidReason = const Value.absent(),
     this.cashTendered = const Value.absent(),
+    this.billRequestedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OrdersCompanion.insert({
@@ -5622,6 +5672,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.paidAt = const Value.absent(),
     this.voidReason = const Value.absent(),
     this.cashTendered = const Value.absent(),
+    this.billRequestedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -5649,6 +5700,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Expression<DateTime>? paidAt,
     Expression<String>? voidReason,
     Expression<int>? cashTendered,
+    Expression<DateTime>? billRequestedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5670,6 +5722,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       if (paidAt != null) 'paid_at': paidAt,
       if (voidReason != null) 'void_reason': voidReason,
       if (cashTendered != null) 'cash_tendered': cashTendered,
+      if (billRequestedAt != null) 'bill_requested_at': billRequestedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5693,6 +5746,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Value<DateTime?>? paidAt,
     Value<String?>? voidReason,
     Value<int?>? cashTendered,
+    Value<DateTime?>? billRequestedAt,
     Value<int>? rowid,
   }) {
     return OrdersCompanion(
@@ -5714,6 +5768,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       paidAt: paidAt ?? this.paidAt,
       voidReason: voidReason ?? this.voidReason,
       cashTendered: cashTendered ?? this.cashTendered,
+      billRequestedAt: billRequestedAt ?? this.billRequestedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5775,6 +5830,9 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     if (cashTendered.present) {
       map['cash_tendered'] = Variable<int>(cashTendered.value);
     }
+    if (billRequestedAt.present) {
+      map['bill_requested_at'] = Variable<DateTime>(billRequestedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5802,6 +5860,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
           ..write('paidAt: $paidAt, ')
           ..write('voidReason: $voidReason, ')
           ..write('cashTendered: $cashTendered, ')
+          ..write('billRequestedAt: $billRequestedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7019,6 +7078,420 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
   }
 }
 
+class $PairedDevicesTable extends PairedDevices
+    with TableInfo<$PairedDevicesTable, PairedDevice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PairedDevicesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _keyHashMeta = const VerificationMeta(
+    'keyHash',
+  );
+  @override
+  late final GeneratedColumn<String> keyHash = GeneratedColumn<String>(
+    'key_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pairedByMeta = const VerificationMeta(
+    'pairedBy',
+  );
+  @override
+  late final GeneratedColumn<String> pairedBy = GeneratedColumn<String>(
+    'paired_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pairedAtMeta = const VerificationMeta(
+    'pairedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> pairedAt = GeneratedColumn<DateTime>(
+    'paired_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastSeenAtMeta = const VerificationMeta(
+    'lastSeenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSeenAt = GeneratedColumn<DateTime>(
+    'last_seen_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    keyHash,
+    pairedBy,
+    pairedAt,
+    lastSeenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'paired_devices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PairedDevice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('key_hash')) {
+      context.handle(
+        _keyHashMeta,
+        keyHash.isAcceptableOrUnknown(data['key_hash']!, _keyHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyHashMeta);
+    }
+    if (data.containsKey('paired_by')) {
+      context.handle(
+        _pairedByMeta,
+        pairedBy.isAcceptableOrUnknown(data['paired_by']!, _pairedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pairedByMeta);
+    }
+    if (data.containsKey('paired_at')) {
+      context.handle(
+        _pairedAtMeta,
+        pairedAt.isAcceptableOrUnknown(data['paired_at']!, _pairedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pairedAtMeta);
+    }
+    if (data.containsKey('last_seen_at')) {
+      context.handle(
+        _lastSeenAtMeta,
+        lastSeenAt.isAcceptableOrUnknown(
+          data['last_seen_at']!,
+          _lastSeenAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PairedDevice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PairedDevice(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      keyHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key_hash'],
+      )!,
+      pairedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paired_by'],
+      )!,
+      pairedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}paired_at'],
+      )!,
+      lastSeenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_seen_at'],
+      ),
+    );
+  }
+
+  @override
+  $PairedDevicesTable createAlias(String alias) {
+    return $PairedDevicesTable(attachedDatabase, alias);
+  }
+}
+
+class PairedDevice extends DataClass implements Insertable<PairedDevice> {
+  final String id;
+  final String name;
+  final String keyHash;
+  final String pairedBy;
+  final DateTime pairedAt;
+  final DateTime? lastSeenAt;
+  const PairedDevice({
+    required this.id,
+    required this.name,
+    required this.keyHash,
+    required this.pairedBy,
+    required this.pairedAt,
+    this.lastSeenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['key_hash'] = Variable<String>(keyHash);
+    map['paired_by'] = Variable<String>(pairedBy);
+    map['paired_at'] = Variable<DateTime>(pairedAt);
+    if (!nullToAbsent || lastSeenAt != null) {
+      map['last_seen_at'] = Variable<DateTime>(lastSeenAt);
+    }
+    return map;
+  }
+
+  PairedDevicesCompanion toCompanion(bool nullToAbsent) {
+    return PairedDevicesCompanion(
+      id: Value(id),
+      name: Value(name),
+      keyHash: Value(keyHash),
+      pairedBy: Value(pairedBy),
+      pairedAt: Value(pairedAt),
+      lastSeenAt: lastSeenAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSeenAt),
+    );
+  }
+
+  factory PairedDevice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PairedDevice(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      keyHash: serializer.fromJson<String>(json['keyHash']),
+      pairedBy: serializer.fromJson<String>(json['pairedBy']),
+      pairedAt: serializer.fromJson<DateTime>(json['pairedAt']),
+      lastSeenAt: serializer.fromJson<DateTime?>(json['lastSeenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'keyHash': serializer.toJson<String>(keyHash),
+      'pairedBy': serializer.toJson<String>(pairedBy),
+      'pairedAt': serializer.toJson<DateTime>(pairedAt),
+      'lastSeenAt': serializer.toJson<DateTime?>(lastSeenAt),
+    };
+  }
+
+  PairedDevice copyWith({
+    String? id,
+    String? name,
+    String? keyHash,
+    String? pairedBy,
+    DateTime? pairedAt,
+    Value<DateTime?> lastSeenAt = const Value.absent(),
+  }) => PairedDevice(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    keyHash: keyHash ?? this.keyHash,
+    pairedBy: pairedBy ?? this.pairedBy,
+    pairedAt: pairedAt ?? this.pairedAt,
+    lastSeenAt: lastSeenAt.present ? lastSeenAt.value : this.lastSeenAt,
+  );
+  PairedDevice copyWithCompanion(PairedDevicesCompanion data) {
+    return PairedDevice(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      keyHash: data.keyHash.present ? data.keyHash.value : this.keyHash,
+      pairedBy: data.pairedBy.present ? data.pairedBy.value : this.pairedBy,
+      pairedAt: data.pairedAt.present ? data.pairedAt.value : this.pairedAt,
+      lastSeenAt: data.lastSeenAt.present
+          ? data.lastSeenAt.value
+          : this.lastSeenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PairedDevice(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('keyHash: $keyHash, ')
+          ..write('pairedBy: $pairedBy, ')
+          ..write('pairedAt: $pairedAt, ')
+          ..write('lastSeenAt: $lastSeenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, keyHash, pairedBy, pairedAt, lastSeenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PairedDevice &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.keyHash == this.keyHash &&
+          other.pairedBy == this.pairedBy &&
+          other.pairedAt == this.pairedAt &&
+          other.lastSeenAt == this.lastSeenAt);
+}
+
+class PairedDevicesCompanion extends UpdateCompanion<PairedDevice> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> keyHash;
+  final Value<String> pairedBy;
+  final Value<DateTime> pairedAt;
+  final Value<DateTime?> lastSeenAt;
+  final Value<int> rowid;
+  const PairedDevicesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.keyHash = const Value.absent(),
+    this.pairedBy = const Value.absent(),
+    this.pairedAt = const Value.absent(),
+    this.lastSeenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PairedDevicesCompanion.insert({
+    required String id,
+    required String name,
+    required String keyHash,
+    required String pairedBy,
+    required DateTime pairedAt,
+    this.lastSeenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       keyHash = Value(keyHash),
+       pairedBy = Value(pairedBy),
+       pairedAt = Value(pairedAt);
+  static Insertable<PairedDevice> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? keyHash,
+    Expression<String>? pairedBy,
+    Expression<DateTime>? pairedAt,
+    Expression<DateTime>? lastSeenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (keyHash != null) 'key_hash': keyHash,
+      if (pairedBy != null) 'paired_by': pairedBy,
+      if (pairedAt != null) 'paired_at': pairedAt,
+      if (lastSeenAt != null) 'last_seen_at': lastSeenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PairedDevicesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? keyHash,
+    Value<String>? pairedBy,
+    Value<DateTime>? pairedAt,
+    Value<DateTime?>? lastSeenAt,
+    Value<int>? rowid,
+  }) {
+    return PairedDevicesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      keyHash: keyHash ?? this.keyHash,
+      pairedBy: pairedBy ?? this.pairedBy,
+      pairedAt: pairedAt ?? this.pairedAt,
+      lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (keyHash.present) {
+      map['key_hash'] = Variable<String>(keyHash.value);
+    }
+    if (pairedBy.present) {
+      map['paired_by'] = Variable<String>(pairedBy.value);
+    }
+    if (pairedAt.present) {
+      map['paired_at'] = Variable<DateTime>(pairedAt.value);
+    }
+    if (lastSeenAt.present) {
+      map['last_seen_at'] = Variable<DateTime>(lastSeenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PairedDevicesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('keyHash: $keyHash, ')
+          ..write('pairedBy: $pairedBy, ')
+          ..write('pairedAt: $pairedAt, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7044,6 +7517,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OrdersTable orders = $OrdersTable(this);
   late final $OrderItemsTable orderItems = $OrderItemsTable(this);
   late final $PaymentsTable payments = $PaymentsTable(this);
+  late final $PairedDevicesTable pairedDevices = $PairedDevicesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7066,6 +7540,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     orders,
     orderItems,
     payments,
+    pairedDevices,
   ];
 }
 
@@ -9868,6 +10343,7 @@ typedef $$OrdersTableCreateCompanionBuilder = OrdersCompanion Function({
   Value<DateTime?> paidAt,
   Value<String?> voidReason,
   Value<int?> cashTendered,
+  Value<DateTime?> billRequestedAt,
   Value<int> rowid,
 });
 typedef $$OrdersTableUpdateCompanionBuilder = OrdersCompanion Function({
@@ -9889,6 +10365,7 @@ typedef $$OrdersTableUpdateCompanionBuilder = OrdersCompanion Function({
   Value<DateTime?> paidAt,
   Value<String?> voidReason,
   Value<int?> cashTendered,
+  Value<DateTime?> billRequestedAt,
   Value<int> rowid,
 });
 
@@ -9988,6 +10465,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<int> get cashTendered => $composableBuilder(
     column: $table.cashTendered,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get billRequestedAt => $composableBuilder(
+    column: $table.billRequestedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10090,6 +10572,11 @@ class $$OrdersTableOrderingComposer
     column: $table.cashTendered,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get billRequestedAt => $composableBuilder(
+    column: $table.billRequestedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OrdersTableAnnotationComposer
@@ -10170,6 +10657,11 @@ class $$OrdersTableAnnotationComposer
     column: $table.cashTendered,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get billRequestedAt => $composableBuilder(
+    column: $table.billRequestedAt,
+    builder: (column) => column,
+  );
 }
 
 class $$OrdersTableTableManager
@@ -10218,6 +10710,7 @@ class $$OrdersTableTableManager
                 Value<DateTime?> paidAt = const Value.absent(),
                 Value<String?> voidReason = const Value.absent(),
                 Value<int?> cashTendered = const Value.absent(),
+                Value<DateTime?> billRequestedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion(
                 id: id,
@@ -10238,6 +10731,7 @@ class $$OrdersTableTableManager
                 paidAt: paidAt,
                 voidReason: voidReason,
                 cashTendered: cashTendered,
+                billRequestedAt: billRequestedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10260,6 +10754,7 @@ class $$OrdersTableTableManager
                 Value<DateTime?> paidAt = const Value.absent(),
                 Value<String?> voidReason = const Value.absent(),
                 Value<int?> cashTendered = const Value.absent(),
+                Value<DateTime?> billRequestedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OrdersCompanion.insert(
                 id: id,
@@ -10280,6 +10775,7 @@ class $$OrdersTableTableManager
                 paidAt: paidAt,
                 voidReason: voidReason,
                 cashTendered: cashTendered,
+                billRequestedAt: billRequestedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10910,6 +11406,236 @@ typedef $$PaymentsTableProcessedTableManager =
       Payment,
       PrefetchHooks Function()
     >;
+typedef $$PairedDevicesTableCreateCompanionBuilder =
+    PairedDevicesCompanion Function({
+      required String id,
+      required String name,
+      required String keyHash,
+      required String pairedBy,
+      required DateTime pairedAt,
+      Value<DateTime?> lastSeenAt,
+      Value<int> rowid,
+    });
+typedef $$PairedDevicesTableUpdateCompanionBuilder =
+    PairedDevicesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> keyHash,
+      Value<String> pairedBy,
+      Value<DateTime> pairedAt,
+      Value<DateTime?> lastSeenAt,
+      Value<int> rowid,
+    });
+
+class $$PairedDevicesTableFilterComposer
+    extends Composer<_$AppDatabase, $PairedDevicesTable> {
+  $$PairedDevicesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get keyHash => $composableBuilder(
+    column: $table.keyHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pairedBy => $composableBuilder(
+    column: $table.pairedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get pairedAt => $composableBuilder(
+    column: $table.pairedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PairedDevicesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PairedDevicesTable> {
+  $$PairedDevicesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get keyHash => $composableBuilder(
+    column: $table.keyHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pairedBy => $composableBuilder(
+    column: $table.pairedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get pairedAt => $composableBuilder(
+    column: $table.pairedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PairedDevicesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PairedDevicesTable> {
+  $$PairedDevicesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get keyHash =>
+      $composableBuilder(column: $table.keyHash, builder: (column) => column);
+
+  GeneratedColumn<String> get pairedBy =>
+      $composableBuilder(column: $table.pairedBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get pairedAt =>
+      $composableBuilder(column: $table.pairedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => column,
+  );
+}
+
+class $$PairedDevicesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PairedDevicesTable,
+          PairedDevice,
+          $$PairedDevicesTableFilterComposer,
+          $$PairedDevicesTableOrderingComposer,
+          $$PairedDevicesTableAnnotationComposer,
+          $$PairedDevicesTableCreateCompanionBuilder,
+          $$PairedDevicesTableUpdateCompanionBuilder,
+          (
+            PairedDevice,
+            BaseReferences<_$AppDatabase, $PairedDevicesTable, PairedDevice>,
+          ),
+          PairedDevice,
+          PrefetchHooks Function()
+        > {
+  $$PairedDevicesTableTableManager(_$AppDatabase db, $PairedDevicesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PairedDevicesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PairedDevicesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PairedDevicesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> keyHash = const Value.absent(),
+                Value<String> pairedBy = const Value.absent(),
+                Value<DateTime> pairedAt = const Value.absent(),
+                Value<DateTime?> lastSeenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PairedDevicesCompanion(
+                id: id,
+                name: name,
+                keyHash: keyHash,
+                pairedBy: pairedBy,
+                pairedAt: pairedAt,
+                lastSeenAt: lastSeenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String keyHash,
+                required String pairedBy,
+                required DateTime pairedAt,
+                Value<DateTime?> lastSeenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PairedDevicesCompanion.insert(
+                id: id,
+                name: name,
+                keyHash: keyHash,
+                pairedBy: pairedBy,
+                pairedAt: pairedAt,
+                lastSeenAt: lastSeenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PairedDevicesTable, PairedDevice>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PairedDevicesTable,
+                    PairedDevice
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PairedDevicesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PairedDevicesTable,
+      PairedDevice,
+      $$PairedDevicesTableFilterComposer,
+      $$PairedDevicesTableOrderingComposer,
+      $$PairedDevicesTableAnnotationComposer,
+      $$PairedDevicesTableCreateCompanionBuilder,
+      $$PairedDevicesTableUpdateCompanionBuilder,
+      (
+        PairedDevice,
+        BaseReferences<_$AppDatabase, $PairedDevicesTable, PairedDevice>,
+      ),
+      PairedDevice,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10948,4 +11674,6 @@ class $AppDatabaseManager {
       $$OrderItemsTableTableManager(_db, _db.orderItems);
   $$PaymentsTableTableManager get payments =>
       $$PaymentsTableTableManager(_db, _db.payments);
+  $$PairedDevicesTableTableManager get pairedDevices =>
+      $$PairedDevicesTableTableManager(_db, _db.pairedDevices);
 }

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../lan/lan_client.dart';
+import '../lan/principal_controller.dart';
 import '../sync/sync_service.dart';
 import '../sync/sync_status.dart';
 import 'local_store.dart';
@@ -36,6 +38,14 @@ class SignedIn extends SessionState {
   final RegisterInfo info;
 }
 
+/// Este equipo es el celular de un mesero emparejado con la caja principal
+/// (spec 012). No habla con la nube.
+class WaiterPaired extends SessionState {
+  const WaiterPaired(this.link);
+
+  final WaiterLink link;
+}
+
 final sessionProvider = AsyncNotifierProvider<SessionController, SessionState>(
   SessionController.new,
 );
@@ -54,7 +64,10 @@ class SessionController extends AsyncNotifier<SessionState> {
     final store = ref.read(localStoreProvider);
     switch (await store.linkState()) {
       case LinkState.unlinked:
-        return const NeedsLink(revoked: false);
+        final waiter = await ref.read(waiterLinkStoreProvider).read();
+        return waiter == null
+            ? const NeedsLink(revoked: false)
+            : WaiterPaired(waiter);
       case LinkState.revoked:
         return NeedsLink(
           revoked: true,
@@ -86,6 +99,18 @@ class SessionController extends AsyncNotifier<SessionState> {
       }
     }
     return outcome == SyncOutcome.ok;
+  }
+
+  /// El celular quedo emparejado como de mesero (RF-012-02).
+  Future<void> pairWaiter(WaiterLink link) async {
+    await ref.read(waiterLinkStoreProvider).write(link);
+    state = AsyncData(WaiterPaired(link));
+  }
+
+  /// Olvida la caja principal: el dueno lo quito o se cambio de caja.
+  Future<void> unpairWaiter() async {
+    await ref.read(waiterLinkStoreProvider).clear();
+    state = const AsyncData(NeedsLink(revoked: false));
   }
 
   void signIn(Staff staff) {

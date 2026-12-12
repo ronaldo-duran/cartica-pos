@@ -182,6 +182,35 @@ it('pasa un pedido al siguiente turno y el nuevo lo adopta (RF-006-08)', functio
     expect(Order::query()->findOrFail($order)->shift_id)->toBe($next);
 });
 
+it('el mesero pide la cuenta, cambia de mesa y otro item la quita (RF-012-05, RF-012-07)', function (): void {
+    $waiter = StaffMember::factory()->for($this->merchant)->create(['role' => StaffRole::Waiter, 'name' => 'Luis']);
+    $order = (string) Str::ulid();
+    $counter = (string) Str::ulid();
+
+    push_events($this->token, [
+        created($order, 1, $this->shiftId),
+        added($order, (string) Str::ulid(), 2500, 1),
+        sync_event('order.bill_requested', ['order_id' => $order], ['staff_id' => $waiter->id]),
+        sync_event('order.table_changed', ['order_id' => $order, 'from' => '4', 'to' => '7'], ['staff_id' => $waiter->id]),
+    ])->assertJsonMissing(['status' => 'rejected']);
+
+    $model = Order::query()->findOrFail($order);
+    expect($model->bill_requested_at?->toDateTimeString())->toBe('2026-12-11 18:00:00')
+        ->and($model->table_label)->toBe('7')
+        ->and(StaffRole::Waiter->label())->toBe('Mesero');
+
+    push_events($this->token, [added($order, (string) Str::ulid(), 1000, 1)])->assertJsonMissing(['status' => 'rejected']);
+    expect(Order::query()->findOrFail($order)->bill_requested_at)->toBeNull();
+
+    push_events($this->token, [
+        created($counter, 2, $this->shiftId, ['kind' => 'counter', 'table_label' => null]),
+        sync_event('order.table_changed', ['order_id' => $counter, 'from' => '1', 'to' => '2']),
+        sync_event('order.bill_requested', ['order_id' => (string) Str::ulid()]),
+    ])
+        ->assertJsonPath('results.1.error', 'not_a_table')
+        ->assertJsonPath('results.2.error', 'unknown_order');
+});
+
 it('rechaza lo que no cuadra', function (): void {
     $order = (string) Str::ulid();
     push_events($this->token, [created($order, 1, $this->shiftId)]);

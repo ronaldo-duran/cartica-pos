@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Sync;
 
+use App\Support\Sync\Handlers\BillRequested;
 use App\Support\Sync\Handlers\CashMoved;
 use App\Support\Sync\Handlers\DiscountApplied;
 use App\Support\Sync\Handlers\ItemAdded;
@@ -16,6 +17,7 @@ use App\Support\Sync\Handlers\OrderVoided;
 use App\Support\Sync\Handlers\ProductAvailabilityChanged;
 use App\Support\Sync\Handlers\ShiftClosed;
 use App\Support\Sync\Handlers\ShiftOpened;
+use App\Support\Sync\Handlers\TableChanged;
 use Illuminate\Contracts\Container\Container;
 
 /**
@@ -39,6 +41,8 @@ final readonly class EventHandlers
         'order.paid' => OrderPaid::class,
         'order.voided' => OrderVoided::class,
         'order.carried_over' => OrderCarriedOver::class,
+        'order.bill_requested' => BillRequested::class,
+        'order.table_changed' => TableChanged::class,
     ];
 
     public function __construct(private Container $container) {}

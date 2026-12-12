@@ -129,6 +129,8 @@ en la caja, o `null`) y `payload`.
 | `order.paid` | `order_id`, `shift_id`, `total`, `payments` (`method`, `amount`), `cash_tendered`, `change` | Los pagos deben sumar el total (`payment_mismatch`); el efectivo va sin vueltas | 003 |
 | `order.voided` | `order_id`, `was_paid`, `reason` | Un cobrado solo lo anula el dueno; los pagos dejan de sumar | 003, 006 |
 | `order.carried_over` | `order_id`, `from_shift_id` | El pedido queda sin turno; el siguiente `shift.opened` de la caja lo adopta | 006 |
+| `order.bill_requested` | `order_id` | Marca la cuenta pedida; un `order.item_added` posterior la quita | 012 |
+| `order.table_changed` | `order_id`, `from`, `to` | Pasa el pedido de mesa; rechaza `not_a_table` si no es de mesa | 012 |
 
 Todos los eventos de pedido responden `unknown_order` si el pedido no es de
 esa caja y `order_not_open` si ya se cobro o anulo.

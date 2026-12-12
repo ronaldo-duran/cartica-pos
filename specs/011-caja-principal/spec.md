@@ -1,6 +1,6 @@
 # 011 · Caja principal en la red local
 
-- **Estado:** Aprobada (Ronaldo la pidio el 2026-12-11 para el piloto)
+- **Estado:** Implementada (falta probarla en el local del piloto)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-11
 - **Depende de:** 001 a 007, ADR 0002 punto 8, ADR 0011
@@ -106,6 +106,29 @@ vengan, y saber cuales tienen la cuenta pedida.
 | PA-011-02 | ¿La caja principal puede ser una tablet Android o exige un PC? | Ronaldo | Resuelta 2026-12-11 (recomendado): cualquiera de las dos; mientras sea principal, la app debe quedar abierta y la pantalla puede apagarse |
 | PA-011-03 | ¿Las comandas van a pantallas o a impresoras? | Ronaldo | Resuelta 2026-12-11: impresoras, una por estacion |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- El celular no pide un numero de revision: pide el estado completo cada 2
+  segundos (los pedidos de mesa abiertos y la version de la carta). Son
+  pocos datos en la red del local y evita estados viejos. Si la version de
+  la carta cambio, el celular la vuelve a bajar.
+- La carta que reciben los celulares es la misma de la nube
+  (`GET /api/v1/menu`), armada desde la copia local de la caja y con sus
+  agotados, asi el celular la guarda con el mismo codigo que la caja.
+- Los errores de PIN se cuentan **por celular**: un mesero que se equivoca
+  no bloquea la caja principal ni a los demas celulares.
+- El codigo de emparejamiento sirve una sola vez y tras 5 codigos errados
+  deja de servir, para que no se pueda adivinar en los 10 minutos.
+- La caja imprime la comanda **despues** de responderle al celular: el
+  mesero no espera la impresora. Si una impresora falla, la caja principal
+  muestra un aviso con "Reimprimir" (RF-011-07).
+- Las ordenes de los celulares se aplican una detras de otra; abrir una
+  mesa ocupada devuelve su pedido (RF-011-06).
+- El modo principal queda guardado: al abrir la app la caja vuelve a
+  recibir meseros sin que el dueno lo active otra vez.
+- El servidor no responde rutas de cobro, turno ni anulacion: desde el
+  celular solo se toman pedidos (spec 012).
+
+## 11. Referencias
 
 - ADR 0002 (punto 8), ADR 0011. Specs 005, 012, 017.

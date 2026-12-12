@@ -17,7 +17,8 @@ void main() {
   );
   final loop = SyncLoop(() async {
     final session = await container.read(sessionProvider.future);
-    if (session is NeedsLink) {
+    // Sin vincular o en el celular del mesero no hay nada que subir.
+    if (session is NeedsLink || session is WaiterPaired) {
       return true;
     }
     return container.read(sessionProvider.notifier).refresh();

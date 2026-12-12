@@ -1,6 +1,6 @@
 # 012 · Meseros con celular
 
-- **Estado:** Aprobada (Ronaldo la pidio el 2026-12-11)
+- **Estado:** Implementada (falta probarla en el local del piloto)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-11
 - **Depende de:** 003, 005, 011, 017
@@ -104,6 +104,21 @@ Como **cajero** quiero ver y cobrar los pedidos que tomaron los meseros.
 | PA-012-02 | Sin internet, ¿depende de la caja principal? | Ronaldo | Resuelta 2026-12-11: si, por la red local (ADR 0011) |
 | PA-012-03 | ¿La cuenta la genera la caja o el mesero? | Ronaldo | Resuelta 2026-12-11: los dos; la caja siempre la ve y cobra |
 
-## 10. Referencias
+## 10. Cambios al implementar
+
+- El celular solo maneja pedidos de **mesa**: mostrador, para llevar y
+  domicilio siguen en la caja.
+- La precuenta sale en las impresoras marcadas para tickets, con el titulo
+  "PRECUENTA" y sin abrir el cajon. Pedirla otra vez desde la caja la
+  reimprime sin crear otro evento.
+- En la caja, "Pedir cuenta" y "Cambiar mesa" estan arriba en el pedido de
+  mesa. El plano pinta la mesa con cuenta pedida en otro color y muestra
+  quien la tomo.
+- Un mesero que entra con su PIN en la caja principal (no en el celular) no
+  abre turno ni cobra: ve el aviso de que su rol no maneja turnos.
+- La sesion del mesero vence a las 12 horas o al reiniciar la caja
+  principal: el celular vuelve a pedir el PIN.
+
+## 11. Referencias
 
 - Specs 003, 005, 011, 017. ADR 0011.

@@ -199,6 +199,9 @@ class Orders extends Table {
   /// desde la version 6 del esquema).
   IntColumn get cashTendered => integer().nullable()();
 
+  /// Cuenta pedida por el mesero o la caja (RF-012-05; desde la version 7).
+  DateTimeColumn get billRequestedAt => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -241,6 +244,20 @@ class Payments extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Celular emparejado con esta caja principal (RF-011-02; desde la version
+/// 7). La llave se guarda con SHA-256, nunca en claro.
+class PairedDevices extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get keyHash => text()();
+  TextColumn get pairedBy => text()();
+  DateTimeColumn get pairedAt => dateTime()();
+  DateTimeColumn get lastSeenAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Merchants,
@@ -260,13 +277,14 @@ class Payments extends Table {
     Orders,
     OrderItems,
     Payments,
+    PairedDevices,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -300,6 +318,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from == 5) {
         await m.addColumn(orders, orders.cashTendered);
+      }
+      if (from >= 5 && from < 7) {
+        await m.addColumn(orders, orders.billRequestedAt);
+      }
+      if (from < 7) {
+        await m.createTable(pairedDevices);
       }
     },
     beforeOpen: (details) async {

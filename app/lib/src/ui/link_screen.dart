@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api/api_errors.dart';
 import '../features/session/session_controller.dart';
+import 'waiter_screens.dart';
 
 /// Vincular la caja con el codigo del panel (HU-001-04). Tambien es la
 /// pantalla de la caja revocada (CA-001-04).
@@ -103,6 +104,17 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
                   key: const Key('link-submit'),
                   onPressed: _busy ? null : _submit,
                   child: Text(_busy ? 'Vinculando...' : 'Vincular caja'),
+                ),
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  key: const Key('waiter-mode'),
+                  icon: const Icon(Icons.phone_android),
+                  label: const Text('Es el celular de un mesero'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WaiterPairScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),

@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $discount_reason
  * @property OrderStatus $status
  * @property int|null $total
+ * @property Carbon|null $bill_requested_at
  * @property string|null $created_by
  * @property Carbon $created_at
  * @property Carbon|null $paid_at
@@ -72,6 +73,7 @@ class Order extends Model
         'discount_reason',
         'status',
         'total',
+        'bill_requested_at',
         'created_by',
         'created_at',
         'paid_at',
@@ -92,6 +94,7 @@ class Order extends Model
             'discount' => 'integer',
             'total' => 'integer',
             'created_at' => 'datetime',
+            'bill_requested_at' => 'datetime',
             'paid_at' => 'datetime',
             'voided_at' => 'datetime',
         ];
