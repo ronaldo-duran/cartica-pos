@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
+import '../../data/api/floor_models.dart';
 import '../../data/api/menu_models.dart';
 import '../../data/db/database.dart';
 import '../events/event_recorder.dart';
@@ -68,6 +71,7 @@ class MenuRepository {
   MenuRepository(this._db, this._events);
 
   static const versionKey = 'menu_version';
+  static const floorKey = 'menu_floor';
   static const eventSoldOut = 'product.availability_changed';
 
   final AppDatabase _db;
@@ -159,8 +163,25 @@ class MenuRepository {
               .go();
         }
       }
+      // El plano es de solo lectura en la caja: viaja entero como JSON.
+      await _db.writeSetting(
+        floorKey,
+        jsonEncode([for (final a in menu.floor) a.toJson()]),
+      );
       await _db.writeSetting(versionKey, '${menu.version}');
     });
+  }
+
+  /// Plano del restaurante (spec 017). Vacio si no hay (RF-017-06).
+  Future<List<FloorArea>> floor() async {
+    final raw = await _db.readSetting(floorKey);
+    if (raw == null || raw.isEmpty) {
+      return const [];
+    }
+    return (jsonDecode(raw) as List<Object?>)
+        .cast<Map<String, Object?>>()
+        .map(FloorArea.fromJson)
+        .toList();
   }
 
   /// La carta para vender, ordenada y con el agotado mas reciente.

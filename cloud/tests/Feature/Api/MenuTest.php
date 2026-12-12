@@ -32,6 +32,12 @@ it('entrega la carta completa con la forma del contrato', function (): void {
     $product = Product::factory()->for($category)->create(['name' => 'Empanada', 'price' => 2500, 'station_id' => $station->id, 'description' => 'De carne']);
     $product->update(['is_sold_out' => false, 'sold_out_changed_at' => now()]);
     $product->modifierGroups()->attach($group->id);
+    app(App\Support\Tenancy\Tenant::class)->forget();
+    App\Support\Floor\FloorLayout::save($this->merchant->id, ['areas' => [[
+        'name' => 'Salon', 'width' => 20, 'height' => 14,
+        'tables' => [['name' => '4', 'seats' => 4, 'shape' => 'round', 'x' => 2, 'y' => 3, 'width' => 2, 'height' => 2, 'is_active' => true]],
+        'elements' => [['kind' => 'bar', 'label' => 'Barra', 'x' => 0, 'y' => 0, 'width' => 6, 'height' => 2]],
+    ]]]);
 
     $json = menuFor($this->token)
         ->assertOk()

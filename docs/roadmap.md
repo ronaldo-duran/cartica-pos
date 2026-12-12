@@ -29,20 +29,23 @@ piloto ya usa Cartica.
 
 | Spec | Que entrega |
 | --- | --- |
-| [011 Caja principal y pantallas de cocina](../specs/011-caja-principal-y-pantallas-de-cocina/spec.md) | Comandas en pantalla y varias cajas coordinadas sin internet |
-| [012 Meseros con celular](../specs/012-meseros-con-celular/spec.md) | Pedido desde la mesa |
+| [017 Plano del restaurante](../specs/017-plano-del-restaurante/spec.md) | Salones y mesas en su lugar |
+| [011 Caja principal](../specs/011-caja-principal/spec.md) | Los celulares le mandan los pedidos por el wifi del local |
+| [012 Meseros con celular](../specs/012-meseros-con-celular/spec.md) | Pedido desde la mesa y cuenta pedida |
 | [013 Pedidos de Cartica a la caja](../specs/013-pedidos-de-cartica-a-la-caja/spec.md) | La carta digital entrega pedidos a la caja |
 
 ## Fase 3 · Dinero y ley
 
 | Spec | Que entrega |
 | --- | --- |
-| [014 Pagos integrados](../specs/014-pagos-integrados/spec.md) | Datafono y QR sin digitar dos veces |
+| [014 Cobro Bre-B por SMS](../specs/014-cobro-breb-por-sms/spec.md) | QR Bre-B confirmado con el SMS del banco |
 | [015 Facturacion electronica DIAN](../specs/015-facturacion-electronica-dian/spec.md) | Factura o documento equivalente POS con proveedor autorizado |
 | [016 Inventario basico](../specs/016-inventario-basico/spec.md) | Existencias y recetas simples |
 
 El orden de las fases 2 y 3 se decide con lo que pidan los comercios del
-piloto.
+piloto. El 2026-12-11 Ronaldo pidio para el piloto, en este orden: 017, 011
+y 012 juntas, 014 y 016. Las pantallas de cocina quedan para despues: el
+piloto usa una impresora por estacion.
 
 ## Sobre el plazo
 

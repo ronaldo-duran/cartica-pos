@@ -13,6 +13,7 @@ use App\Models\Register;
 use App\Models\StaffMember;
 use App\Models\Station;
 use App\Models\User;
+use App\Support\Floor\FloorLayout;
 use Illuminate\Database\Seeder;
 
 /**
@@ -40,6 +41,39 @@ class DatabaseSeeder extends Seeder
         Register::factory()->for($merchant)->create(['name' => 'Caja principal', 'prefix' => 'C1']);
 
         $this->seedMenu($merchant);
+        $this->seedFloor($merchant);
+    }
+
+    /**
+     * Un salon con barra y una terraza, para ver el plano (spec 017).
+     */
+    private function seedFloor(Merchant $merchant): void
+    {
+        $tables = [];
+        foreach ([[1, 4], [5, 4], [9, 4], [1, 8], [5, 8], [9, 8]] as $i => [$x, $y]) {
+            $tables[] = ['name' => (string) ($i + 1), 'seats' => 4, 'shape' => $i % 2 === 0 ? 'square' : 'round', 'x' => $x, 'y' => $y, 'width' => 2, 'height' => 2];
+        }
+        $tables[] = ['name' => '7', 'seats' => 8, 'shape' => 'rect', 'x' => 13, 'y' => 6, 'width' => 4, 'height' => 2];
+
+        FloorLayout::save($merchant->id, ['areas' => [
+            [
+                'name' => 'Salon', 'width' => 20, 'height' => 12, 'tables' => $tables,
+                'elements' => [
+                    ['kind' => 'bar', 'label' => 'Barra', 'x' => 0, 'y' => 0, 'width' => 8, 'height' => 2],
+                    ['kind' => 'kitchen', 'x' => 14, 'y' => 0, 'width' => 6, 'height' => 3],
+                    ['kind' => 'door', 'x' => 9, 'y' => 11, 'width' => 3, 'height' => 1],
+                    ['kind' => 'restroom', 'x' => 18, 'y' => 9, 'width' => 2, 'height' => 3],
+                ],
+            ],
+            [
+                'name' => 'Terraza', 'width' => 12, 'height' => 8,
+                'tables' => [
+                    ['name' => 'T1', 'seats' => 2, 'shape' => 'round', 'x' => 1, 'y' => 1, 'width' => 2, 'height' => 2],
+                    ['name' => 'T2', 'seats' => 2, 'shape' => 'round', 'x' => 5, 'y' => 1, 'width' => 2, 'height' => 2],
+                ],
+                'elements' => [['kind' => 'plant', 'x' => 10, 'y' => 6, 'width' => 2, 'height' => 2]],
+            ],
+        ]]);
     }
 
     private function seedMenu(Merchant $merchant): void

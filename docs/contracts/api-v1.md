@@ -82,6 +82,10 @@ Notas:
 - `sold_out_changed_at` puede ser `null` si nunca se marco agotado. La caja
   compara esa hora con sus propios cambios sin subir y gana el mas reciente
   (RF-002-09).
+- `floor` es el plano del restaurante (spec 017): salones con sus mesas
+  activas y elementos fijos (`wall`, `bar`, `door`, `kitchen`, `restroom`,
+  `plant`), en celdas de la cuadricula. Lista vacia si el comercio no lo
+  armo. El nombre de la mesa es el `table_label` del pedido.
 
 ### `POST /api/v1/events` (spec 004)
 

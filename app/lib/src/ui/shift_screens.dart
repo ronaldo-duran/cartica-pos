@@ -2,11 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/orders/order_math.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../features/shift/shift_repository.dart';
 import '../money/cop.dart';
 import '../money/payment_method.dart';
+import 'floor_plan.dart';
 import 'order_screens.dart';
 import 'sync_status_bar.dart';
 import 'update_banner.dart';
@@ -120,6 +122,27 @@ class _ShiftPanelState extends ConsumerState<ShiftPanel> {
                     ref.invalidate(openOrdersProvider);
                   },
           ),
+          if ((ref.watch(floorProvider).value ?? const []).isNotEmpty) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('open-tables'),
+              icon: const Icon(Icons.table_restaurant),
+              label: const Text('Mesas'),
+              onPressed: mustUpdate
+                  ? null
+                  : () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NewOrderScreen(
+                            staff: widget.staff,
+                            initialKind: OrderKind.table,
+                          ),
+                        ),
+                      );
+                      ref.invalidate(openOrdersProvider);
+                    },
+            ),
+          ],
           const SizedBox(height: 12),
           OpenOrdersList(staff: widget.staff),
           const SizedBox(height: 12),
