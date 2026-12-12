@@ -37,6 +37,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon|null $paid_at
  * @property Carbon|null $voided_at
+ * @property Carbon|null $stock_applied_at
+ * @property Carbon|null $stock_reversed_at
  * @property string|null $void_reason
  * @property-read Register $register
  * @property-read StaffMember|null $creator
@@ -97,6 +99,8 @@ class Order extends Model
             'bill_requested_at' => 'datetime',
             'paid_at' => 'datetime',
             'voided_at' => 'datetime',
+            'stock_applied_at' => 'datetime',
+            'stock_reversed_at' => 'datetime',
         ];
     }
 

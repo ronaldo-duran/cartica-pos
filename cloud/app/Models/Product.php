@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -33,9 +34,11 @@ use Illuminate\Support\Carbon;
  * @property bool $is_active
  * @property bool $is_sold_out
  * @property Carbon|null $sold_out_changed_at
+ * @property bool $sold_out_by_stock
  * @property string|null $photo_path
  * @property-read Category $category
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ModifierGroup> $modifierGroups
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, RecipeLine> $recipeLines
  */
 class Product extends Model
 {
@@ -60,6 +63,7 @@ class Product extends Model
         'position',
         'is_active',
         'is_sold_out',
+        'sold_out_by_stock',
         'photo_path',
     ];
 
@@ -74,6 +78,7 @@ class Product extends Model
             'is_active' => 'boolean',
             'is_sold_out' => 'boolean',
             'sold_out_changed_at' => 'datetime',
+            'sold_out_by_stock' => 'boolean',
         ];
     }
 
@@ -84,6 +89,12 @@ class Product extends Model
         static::saving(static function (Product $product): void {
             if ($product->isDirty('is_sold_out') && ! $product->isDirty('sold_out_changed_at')) {
                 $product->sold_out_changed_at = Carbon::now();
+            }
+
+            // Un agotado puesto a mano no lo levanta el inventario
+            // (RF-016-06).
+            if ($product->isDirty('is_sold_out') && ! $product->isDirty('sold_out_by_stock')) {
+                $product->sold_out_by_stock = false;
             }
         });
 
@@ -132,5 +143,15 @@ class Product extends Model
             ->using(ProductModifierGroup::class)
             ->withPivot('position')
             ->orderByPivot('position');
+    }
+
+    /**
+     * Receta para el inventario (RF-016-02).
+     *
+     * @return HasMany<RecipeLine, $this>
+     */
+    public function recipeLines(): HasMany
+    {
+        return $this->hasMany(RecipeLine::class);
     }
 }

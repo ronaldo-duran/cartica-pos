@@ -9,6 +9,7 @@ use App\Models\Concerns\BumpsMenuVersion;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Opcion de un grupo de adicionales, con precio cero o mayor (RF-002-03).
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $price
  * @property int $position
  * @property bool $is_active
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, RecipeLine> $recipeLines
  */
 class ModifierOption extends Model
 {
@@ -53,5 +55,15 @@ class ModifierOption extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(ModifierGroup::class, 'modifier_group_id');
+    }
+
+    /**
+     * Receta del adicional (RF-016-02).
+     *
+     * @return HasMany<RecipeLine, $this>
+     */
+    public function recipeLines(): HasMany
+    {
+        return $this->hasMany(RecipeLine::class);
     }
 }

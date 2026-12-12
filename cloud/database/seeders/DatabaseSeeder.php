@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\StaffRole;
+use App\Enums\SupplyUnit;
 use App\Models\Category;
 use App\Models\Merchant;
 use App\Models\ModifierGroup;
+use App\Models\ModifierOption;
 use App\Models\Product;
+use App\Models\RecipeLine;
 use App\Models\Register;
 use App\Models\StaffMember;
 use App\Models\Station;
+use App\Models\Supply;
 use App\Models\User;
 use App\Support\Floor\FloorLayout;
+use App\Support\Inventory\Inventory;
 use Illuminate\Database\Seeder;
 
 /**
@@ -28,7 +33,7 @@ class DatabaseSeeder extends Seeder
     {
         $merchant = Merchant::factory()->create(['name' => 'Asadero de demostracion']);
 
-        User::factory()->create([
+        $owner = User::factory()->create([
             'merchant_id' => $merchant->id,
             'name' => 'Dueno de demostracion',
             'email' => 'demo@cartica-pos.test',
@@ -42,6 +47,47 @@ class DatabaseSeeder extends Seeder
 
         $this->seedMenu($merchant);
         $this->seedFloor($merchant);
+        $this->seedInventory($merchant, $owner);
+    }
+
+    /**
+     * Tres insumos con receta y una compra inicial (spec 016).
+     */
+    private function seedInventory(Merchant $merchant, User $owner): void
+    {
+        $inventory = app(Inventory::class);
+        $supplies = [
+            'Pollo' => [SupplyUnit::Gram, 3000, true, 12000, ['Pollo asado entero' => 1200, 'Medio pollo' => 600]],
+            'Gaseosa 400 ml' => [SupplyUnit::Unit, 12, true, 24, ['Gaseosa 400 ml' => 1]],
+            'Queso' => [SupplyUnit::Gram, 500, false, 2000, []],
+        ];
+
+        foreach ($supplies as $name => [$unit, $min, $blocks, $stock, $recipe]) {
+            $supply = Supply::factory()->for($merchant)->create([
+                'name' => $name,
+                'unit' => $unit,
+                'min_stock' => $min,
+                'blocks_products' => $blocks,
+            ]);
+
+            foreach ($recipe as $product => $quantity) {
+                RecipeLine::query()->create([
+                    'merchant_id' => $merchant->id,
+                    'supply_id' => $supply->id,
+                    'product_id' => Product::query()->withoutGlobalScopes()->where('merchant_id', $merchant->id)->where('name', $product)->value('id'),
+                    'quantity' => $quantity,
+                ]);
+            }
+
+            $inventory->purchase($supply, $stock, $owner, 'Proveedor de demostracion');
+        }
+
+        RecipeLine::query()->create([
+            'merchant_id' => $merchant->id,
+            'supply_id' => Supply::query()->withoutGlobalScopes()->where('merchant_id', $merchant->id)->where('name', 'Queso')->value('id'),
+            'modifier_option_id' => ModifierOption::query()->withoutGlobalScopes()->where('merchant_id', $merchant->id)->where('name', 'Queso')->value('id'),
+            'quantity' => 30,
+        ]);
     }
 
     /**
