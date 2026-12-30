@@ -16,6 +16,7 @@ import 'floor_plan.dart';
 import 'menu_screen.dart';
 import 'print_feedback.dart';
 import 'sync_status_bar.dart';
+import 'theme/cartica_theme.dart';
 
 final openOrdersProvider = FutureProvider.autoDispose<List<OrderView>>(
   (ref) => ref.watch(orderRepositoryProvider).openOrders(),
@@ -62,58 +63,13 @@ Future<String?> askText(
   );
 }
 
-/// Mesas y pedidos abiertos con su total (RF-003-06).
-class OpenOrdersList extends ConsumerWidget {
-  const OpenOrdersList({required this.staff, super.key});
-
-  final Staff staff;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(openOrdersProvider);
-    return switch (orders) {
-      AsyncData(:final value) when value.isEmpty => const Text(
-        'No hay pedidos abiertos.',
+/// Abre un pedido encima de la seccion. La lista se refresca sola al volver.
+Future<void> openOrder(BuildContext context, Staff staff, String orderId) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderScreen(staff: staff, orderId: orderId),
       ),
-      AsyncData(:final value) => Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final order in value)
-            ActionChip(
-              key: Key('open-order-${order.number}'),
-              avatar: Icon(
-                order.kind == OrderKind.table
-                    ? Icons.table_restaurant
-                    : Icons.receipt_long,
-              ),
-              label: Text(
-                '${order.title} · ${formatCop(order.total)}'
-                '${order.billRequested ? ' · cuenta pedida' : ''}',
-              ),
-              onPressed: () => openOrder(context, ref, staff, order.id),
-            ),
-        ],
-      ),
-      _ => const SizedBox.shrink(),
-    };
-  }
-}
-
-Future<void> openOrder(
-  BuildContext context,
-  WidgetRef ref,
-  Staff staff,
-  String orderId,
-) async {
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => OrderScreen(staff: staff, orderId: orderId),
-    ),
-  );
-  ref.invalidate(openOrdersProvider);
-}
+    );
 
 /// Tipo de pedido y datos del domicilio (RF-003-01, RF-003-08).
 class NewOrderScreen extends ConsumerStatefulWidget {
@@ -297,6 +253,7 @@ class _TablePlan extends ConsumerWidget {
             areas: floor,
             orders: orders,
             now: ref.watch(clockProvider)(),
+            grid: !isWide(context),
             onTable: onTable,
           ),
           const SizedBox(height: 8),

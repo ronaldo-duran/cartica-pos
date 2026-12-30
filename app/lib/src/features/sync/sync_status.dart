@@ -9,6 +9,7 @@ class SyncStatus {
     this.outcome,
     this.pending = 0,
     this.quarantined = 0,
+    this.pendingSales = 0,
     this.lastSyncAt,
     this.now,
   });
@@ -17,6 +18,9 @@ class SyncStatus {
   final SyncOutcome? outcome;
   final int pending;
   final int quarantined;
+
+  /// Ventas cobradas que faltan por subir (RF-018-09).
+  final int pendingSales;
   final DateTime? lastSyncAt;
   final DateTime? now;
 
@@ -48,6 +52,7 @@ class SyncStatusController extends Notifier<SyncStatus> {
     final store = ref.read(localStoreProvider);
     final pending = await store.pendingEvents();
     final quarantined = await store.quarantinedEvents();
+    final pendingSales = await store.pendingSales();
     final lastSyncAt = await store.lastSyncAt();
     if (!ref.mounted) {
       return;
@@ -56,6 +61,7 @@ class SyncStatusController extends Notifier<SyncStatus> {
       outcome: outcome ?? state.outcome,
       pending: pending - quarantined,
       quarantined: quarantined,
+      pendingSales: pendingSales,
       lastSyncAt: lastSyncAt,
       now: ref.read(clockProvider)(),
     );

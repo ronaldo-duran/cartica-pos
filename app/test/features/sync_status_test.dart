@@ -4,7 +4,7 @@ import 'package:cartica_pos/src/features/session/local_store.dart';
 import 'package:cartica_pos/src/features/session/providers.dart';
 import 'package:cartica_pos/src/features/sync/sync_service.dart';
 import 'package:cartica_pos/src/features/sync/sync_status.dart';
-import 'package:cartica_pos/src/ui/sync_status_bar.dart';
+import 'package:cartica_pos/src/ui/widgets/cartica_scaffold.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,10 +88,15 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container!,
-        child: const MaterialApp(home: Scaffold(body: SyncStatusBar())),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Column(children: [ConnectionBadge(), ConnectionNotice()]),
+          ),
+        ),
       ),
     );
-    return tester.widget<Text>(find.byKey(const Key('sync-status-text'))).data!;
+    String text(String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
+    return '${text('sync-status-text')} · ${text('sync-status-details')}';
   }
 
   testWidgets('muestra en linea, pendientes y ultima hora (RF-004-07)', (
@@ -100,15 +105,18 @@ void main() {
     final text = await barText(tester, SyncOutcome.ok);
     expect(
       text,
-      startsWith('En linea · 2 por subir · 1 rechazados · Ultima: '),
+      matches(r'^En línea · 2 por subir · 1 con error · (.+ )?\d\d:\d\d$'),
     );
   });
 
   testWidgets('muestra sin conexion', (tester) async {
     expect(
       await barText(tester, SyncOutcome.offline),
-      startsWith('Sin conexion'),
+      startsWith('Sin internet'),
     );
+    // Tranquiliza y cuenta las ventas, no los eventos (RF-018-09).
+    expect(find.text('Sin internet. Sigue vendiendo normal.'), findsOneWidget);
+    expect(find.textContaining('Lo que hagas queda guardado'), findsOneWidget);
   });
 
   testWidgets('muestra que esta conectando antes de la primera vuelta', (
@@ -125,11 +133,14 @@ void main() {
   });
 
   testWidgets('avisa si lleva mas de un dia sin sincronizar', (tester) async {
-    final text = await barText(
+    await barText(
       tester,
       SyncOutcome.offline,
       last: now.subtract(const Duration(days: 2)),
     );
-    expect(text, startsWith('Mas de un dia sin sincronizar'));
+    expect(
+      find.textContaining('Más de un día sin sincronizar'),
+      findsOneWidget,
+    );
   });
 }

@@ -145,6 +145,7 @@ void main() {
     await tap(tester, const Key('pay-confirm'));
     expect(find.text('No hay pedidos abiertos.'), findsOneWidget);
 
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('paid-orders'));
     expect(find.byKey(const Key('paid-C1-0001')), findsOneWidget);
     await tap(tester, const Key('void-C1-0001'));
@@ -193,8 +194,15 @@ void main() {
     expect(find.text(r'Domicilio: $ 3.000'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
-    expect(find.textContaining(r'Domicilio Luz · $ 5.500'), findsOneWidget);
+    final open = find.byKey(const Key('open-order-C1-0001'));
+    for (final text in ['Domicilio Luz', r'$ 5.500']) {
+      expect(
+        find.descendant(of: open, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
 
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('close-shift'));
     await tester.enterText(find.byKey(const Key('counted-cash')), '0');
     await tap(tester, const Key('close-confirm'));

@@ -24,6 +24,16 @@ void main() {
     });
   }
 
+  test('los colores solo se escriben en ui/theme (RF-018-01)', () {
+    for (final file in uiFiles.where((f) => !f.path.contains('/theme/'))) {
+      expect(
+        RegExp(r'Color\(0x|\bColors\.').hasMatch(file.readAsStringSync()),
+        isFalse,
+        reason: file.path,
+      );
+    }
+  });
+
   test('el dinero nunca es double (RNF-002-02)', () {
     final sources = Directory('lib')
         .listSync(recursive: true)

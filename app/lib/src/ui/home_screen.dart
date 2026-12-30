@@ -7,15 +7,20 @@ import '../features/breb/sms_reader.dart';
 import '../features/lan/principal_controller.dart';
 import '../features/session/local_store.dart';
 import '../features/session/session_controller.dart';
+import '../features/shift/shift_repository.dart';
 import 'breb_screens.dart';
 import 'menu_screen.dart';
+import 'order_screens.dart';
 import 'principal_screen.dart';
-import 'printers_screen.dart';
 import 'shift_screens.dart';
-import 'sync_status_bar.dart';
+import 'tables_screen.dart';
+import 'theme/cartica_theme.dart';
 import 'update_banner.dart';
+import 'widgets/app_shell.dart';
+import 'widgets/cartica_scaffold.dart';
 
-/// Inicio de la caja con una persona adentro. La venta llega con la spec 003.
+/// La caja con una persona adentro: Mesas, Pedidos, Carta y Turno, segun lo
+/// que su rol puede usar (RF-018-02).
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({required this.staff, required this.info, super.key});
 
@@ -27,89 +32,152 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  Timer? _timer;
+
+  bool get _cash => canHandleCash(widget.staff.role);
+
   @override
   void initState() {
     super.initState();
     // Si el dueno la dejo como principal, vuelve a recibir meseros.
     unawaited(ref.read(principalProvider.notifier).restore());
     unawaited(ref.read(smsReaderProvider.notifier).restore());
+    // Los meseros abren pedidos y piden cuentas desde el celular, y los
+    // minutos corren: Mesas se mantiene al dia sola.
+    if (_cash) {
+      _timer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => ref.invalidate(openOrdersProvider),
+      );
+    }
   }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) {
+      ref
+        ..invalidate(openOrdersProvider)
+        ..invalidate(currentShiftProvider);
+    }
+  }
+
+  void _signOut() => ref.read(sessionProvider.notifier).signOut();
 
   @override
   Widget build(BuildContext context) {
     final staff = widget.staff;
-    final info = widget.info;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('${info.merchantName} · ${info.registerName}'),
-        actions: [
-          if (staff.role == 'owner')
-            IconButton(
-              key: const Key('open-principal'),
-              tooltip: 'Caja principal',
-              icon: const Icon(Icons.wifi_tethering),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PrincipalScreen(staff: staff),
-                ),
-              ),
+    WidgetBuilder section(
+      String title,
+      Widget child, {
+      bool needsShift = false,
+    }) =>
+        (_) => _Section(
+          title: title,
+          staff: staff,
+          info: widget.info,
+          onSignOut: _signOut,
+          needsShift: needsShift,
+          child: child,
+        );
+    return AppShell(
+      personName: staff.name,
+      onSignOut: _signOut,
+      onReturn: _refresh,
+      sections: [
+        if (_cash) ...[
+          ShellSection(
+            navKey: const Key('nav-tables'),
+            label: 'Mesas',
+            icon: Icons.table_restaurant_outlined,
+            builder: section(
+              'Mesas',
+              TablesView(staff: staff),
+              needsShift: true,
             ),
-          if (staff.role == 'owner')
-            IconButton(
-              key: const Key('open-printers'),
-              tooltip: 'Impresoras',
-              icon: const Icon(Icons.print),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const PrintersScreen()),
-              ),
+          ),
+          ShellSection(
+            navKey: const Key('nav-orders'),
+            label: 'Pedidos',
+            icon: Icons.receipt_long_outlined,
+            builder: section(
+              'Pedidos',
+              OpenOrdersView(staff: staff),
+              needsShift: true,
             ),
+          ),
+        ],
+        ShellSection(
+          navKey: const Key('open-menu'),
+          label: 'Carta',
+          icon: Icons.restaurant_menu,
+          builder: section('Carta', MenuView(staff: staff)),
+        ),
+        if (_cash)
+          ShellSection(
+            navKey: const Key('nav-shift'),
+            label: 'Turno',
+            icon: Icons.schedule,
+            builder: section('Turno', ShiftView(staff: staff)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Marco comun de las secciones: salir, avisos y, si hace falta un turno y no
+/// hay, abrirlo ahi mismo.
+class _Section extends ConsumerWidget {
+  const _Section({
+    required this.title,
+    required this.staff,
+    required this.info,
+    required this.onSignOut,
+    required this.needsShift,
+    required this.child,
+  });
+
+  final String title;
+  final Staff staff;
+  final RegisterInfo info;
+  final VoidCallback onSignOut;
+  final bool needsShift;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shift = ref.watch(currentShiftProvider);
+    final closed = needsShift && shift.hasValue && shift.value == null;
+    return CarticaScaffold(
+      title: closed ? 'Abrir turno' : title,
+      subtitle: '${info.merchantName} · ${info.registerName}',
+      actions: [
+        if (!isWide(context))
           IconButton(
             key: const Key('sign-out'),
-            tooltip: 'Salir',
+            tooltip: 'Salir, ${staff.name}',
             icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+            onPressed: onSignOut,
           ),
-        ],
-      ),
-      bottomNavigationBar: const SafeArea(child: SyncStatusBar()),
-      body: Column(
-        children: [
-          const UpdateBanner(),
-          PrincipalFailuresBanner(staff: staff),
-          const BrebWaitsBanner(),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Hola, ${staff.name}. La caja esta lista.',
-                      key: const Key('welcome'),
-                    ),
-                    const SizedBox(height: 16),
-                    ShiftPanel(staff: staff),
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      key: const Key('open-menu'),
-                      icon: const Icon(Icons.restaurant_menu),
-                      label: const Text('Carta y agotados'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MenuScreen(staff: staff),
-                        ),
-                      ),
-                    ),
-                    if (staff.role == 'owner')
-                      const SmsReaderSwitch(forwarding: false),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
+      banners: [
+        const UpdateBanner(),
+        PrincipalFailuresBanner(staff: staff),
+        const BrebWaitsBanner(),
+      ],
+      child: switch (shift) {
+        _ when !needsShift => child,
+        AsyncValue(hasValue: true) =>
+          closed ? OpenShiftView(staff: staff) : child,
+        AsyncError(:final error) => Center(
+          child: Text('No se pudo leer el turno: $error'),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
     );
   }
 }

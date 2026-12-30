@@ -33,6 +33,7 @@ piloto ya usa Cartica.
 | [011 Caja principal](../specs/011-caja-principal/spec.md) | Los celulares le mandan los pedidos por el wifi del local |
 | [012 Meseros con celular](../specs/012-meseros-con-celular/spec.md) | Pedido desde la mesa y cuenta pedida |
 | [013 Pedidos de Cartica a la caja](../specs/013-pedidos-de-cartica-a-la-caja/spec.md) | La carta digital entrega pedidos a la caja |
+| [018 Rediseno de la caja](../specs/018-rediseno-de-la-caja/spec.md) | Marca de Cartica y pantallas mas rapidas en la caja y el mesero |
 
 ## Fase 3 · Dinero y ley
 

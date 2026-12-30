@@ -49,9 +49,13 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<void> show(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1400, 2200);
-    addTearDown(tester.view.resetPhysicalSize);
+  Future<void> show(
+    WidgetTester tester, {
+    Size size = const Size(1366, 768),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -83,7 +87,7 @@ void main() {
     await load();
     await show(tester);
 
-    await tap(tester, const Key('open-tables'));
+    // Con turno abierto la caja ya esta en Mesas (RF-018-03).
     expect(find.byKey(const Key('floor-canvas')), findsOneWidget);
     expect(find.text('Barra'), findsOneWidget);
     await tap(tester, const Key('floor-table-4'));
@@ -91,9 +95,14 @@ void main() {
 
     await tester.pageBack();
     await settle(tester);
-    await tap(tester, const Key('open-tables'));
     expect(find.bySemanticsLabel(RegExp(r'Mesa 4, ocupada')), findsOneWidget);
-    expect(find.text('0 min'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('floor-canvas')),
+        matching: find.text('0 min'),
+      ),
+      findsOneWidget,
+    );
     await tap(tester, const Key('floor-table-4'));
     expect(find.text('Mesa 4 · C1-0001'), findsOneWidget);
 
@@ -110,7 +119,6 @@ void main() {
     (tester) async {
       await load();
       await show(tester);
-      await tap(tester, const Key('open-tables'));
       await tap(tester, const Key('floor-table-4'));
       await tap(tester, const Key('add-01JF0000000000000000000012'));
       await tap(tester, const Key('item-add'));
@@ -136,7 +144,7 @@ void main() {
     await load(withFloor: false);
     await show(tester);
 
-    expect(find.byKey(const Key('open-tables')), findsNothing);
+    expect(find.byKey(const Key('floor-canvas')), findsNothing);
     await tap(tester, const Key('new-order'));
     await tester.tap(find.text('Mesa'));
     await settle(tester);

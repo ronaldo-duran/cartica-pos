@@ -5,6 +5,7 @@ import '../features/session/session_controller.dart';
 import 'home_screen.dart';
 import 'link_screen.dart';
 import 'pin_screen.dart';
+import 'theme/cartica_theme.dart';
 import 'waiter_screens.dart';
 
 /// Raiz de la app de caja: muestra la pantalla que toca segun la sesion.
@@ -16,9 +17,7 @@ class CarticaPosApp extends StatelessWidget {
     return MaterialApp(
       title: 'Cartica POS',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFC0392B)),
-      ),
+      theme: carticaTheme(),
       home: const SessionGate(),
     );
   }

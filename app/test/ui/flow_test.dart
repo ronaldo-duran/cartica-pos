@@ -64,7 +64,10 @@ void main() {
     expect(find.text('Caja principal (C1)'), findsOneWidget);
 
     await typePin(tester, '1111');
-    expect(find.text('Hola, Ana. La caja esta lista.'), findsOneWidget);
+    expect(
+      find.text('Hola, Ana. ¿Con cuánto efectivo empiezas?'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('sign-out')));
     await tester.pumpAndSettle();
