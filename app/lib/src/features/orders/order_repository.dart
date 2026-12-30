@@ -241,7 +241,7 @@ class OrderRepository {
     _requireTaker(staff);
     final table = tableLabel?.trim();
     if (kind == OrderKind.table && (table == null || table.isEmpty)) {
-      throw const OrderException('Escribe el numero o nombre de la mesa.');
+      throw const OrderException('Escribe el número o nombre de la mesa.');
     }
     final name = customerName?.trim() ?? '';
     final phone = customerPhone?.trim() ?? '';
@@ -249,15 +249,15 @@ class OrderRepository {
     if (kind == OrderKind.delivery &&
         (name.isEmpty || phone.isEmpty || address.isEmpty)) {
       throw const OrderException(
-        'El domicilio necesita nombre, telefono y direccion.',
+        'El domicilio necesita nombre, teléfono y dirección.',
       );
     }
     if (deliveryFee < 0 || (kind != OrderKind.delivery && deliveryFee != 0)) {
-      throw const OrderException('El valor del domicilio no es valido.');
+      throw const OrderException('El valor del domicilio no es válido.');
     }
     final info = await _store.registerInfo();
     if (info == null) {
-      throw const OrderException('La caja no esta vinculada.');
+      throw const OrderException('La caja no está vinculada.');
     }
 
     return _db.transaction(() async {
@@ -331,7 +331,7 @@ class OrderRepository {
   }) async {
     _requireTaker(staff);
     if (product.isSoldOut) {
-      throw OrderException('${product.name} esta agotado.');
+      throw OrderException('${product.name} está agotado.');
     }
     if (quantity < 1 || quantity > 99) {
       throw const OrderException('La cantidad va de 1 a 99.');
@@ -392,7 +392,7 @@ class OrderRepository {
     List<String> optionIds,
   ) {
     if (optionIds.toSet().length != optionIds.length) {
-      throw const OrderException('Un adicional esta repetido.');
+      throw const OrderException('Un adicional está repetido.');
     }
     final chosen = <ChosenModifier>[];
     final used = <String>{};
@@ -407,7 +407,7 @@ class OrderRepository {
         );
       }
       if (picked.length > group.maxChoices) {
-        throw OrderException('${group.name}: maximo ${group.maxChoices}.');
+        throw OrderException('${group.name}: máximo ${group.maxChoices}.');
       }
       for (final o in picked) {
         used.add(o.id);
@@ -435,19 +435,19 @@ class OrderRepository {
         _db.orderItems,
       )..where((i) => i.id.equals(itemId))).getSingleOrNull();
       if (item == null || item.removedAt != null) {
-        throw const OrderException('Ese item ya no esta en el pedido.');
+        throw const OrderException('Ese item ya no está en el pedido.');
       }
       await _requireOpen(item.orderId);
       final sent = item.sentAt != null;
       final why = reason?.trim() ?? '';
       if (sent && !canHandleCash(staff.role)) {
         throw const OrderException(
-          'Lo que ya salio a cocina solo lo anula el dueno o el cajero.',
+          'Lo que ya salió a cocina solo lo anula el dueño o el cajero.',
         );
       }
       if (sent && why.isEmpty) {
         throw const OrderException(
-          'Ese item ya salio a cocina: escribe el motivo.',
+          'Ese item ya salió a cocina: escribe el motivo.',
         );
       }
       await (_db.update(
@@ -554,7 +554,7 @@ class OrderRepository {
     _requireTaker(staff);
     final to = tableLabel.trim();
     if (to.isEmpty) {
-      throw const OrderException('Escribe el numero o nombre de la mesa.');
+      throw const OrderException('Escribe el número o nombre de la mesa.');
     }
     return _db.transaction(() async {
       await _requireOpen(orderId);
@@ -602,13 +602,13 @@ class OrderRepository {
     required String reason,
   }) async {
     if (staff.role != 'owner') {
-      throw const OrderException('Solo el dueno aplica descuentos.');
+      throw const OrderException('Solo el dueño aplica descuentos.');
     }
     if (reason.trim().isEmpty) {
       throw const OrderException('Escribe el motivo del descuento.');
     }
     if (value <= 0 || (kind == DiscountKind.percent && value > 100)) {
-      throw const OrderException('El descuento no es valido.');
+      throw const OrderException('El descuento no es válido.');
     }
     await _db.transaction(() async {
       await _requireOpen(orderId);
@@ -660,7 +660,7 @@ class OrderRepository {
       await _requireOpen(orderId);
       final order = await get(orderId);
       if (order.lines.isEmpty) {
-        throw const OrderException('El pedido esta vacio.');
+        throw const OrderException('El pedido está vacío.');
       }
       final settlement = Settlement(
         total: order.total,
@@ -759,7 +759,7 @@ class OrderRepository {
         throw const OrderException('El pedido ya estaba anulado.');
       }
       if (order.status == OrderStatus.paid && staff.role != 'owner') {
-        throw const OrderException('Un pedido cobrado solo lo anula el dueno.');
+        throw const OrderException('Un pedido cobrado solo lo anula el dueño.');
       }
       await (_db.update(_db.orders)..where((o) => o.id.equals(orderId))).write(
         OrdersCompanion(
@@ -940,7 +940,7 @@ class OrderRepository {
       throw const OrderException('Ese pedido no existe.');
     }
     if (order.status != OrderStatus.open.name) {
-      throw const OrderException('El pedido ya no esta abierto.');
+      throw const OrderException('El pedido ya no está abierto.');
     }
   }
 

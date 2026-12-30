@@ -6,6 +6,9 @@ import '../data/db/database.dart';
 import '../features/printing/printers.dart';
 import '../features/session/providers.dart';
 import 'print_feedback.dart';
+import 'theme/cartica_theme.dart';
+import 'widgets/cartica_scaffold.dart';
+import 'widgets/form_body.dart';
 
 final stationsProvider = FutureProvider.autoDispose<List<Station>>((ref) {
   final db = ref.watch(databaseProvider);
@@ -35,77 +38,82 @@ class PrintersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final printers = ref.watch(printersProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Impresoras')),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('printer-add'),
-        icon: const Icon(Icons.add),
-        label: const Text('Agregar'),
-        onPressed: () => _edit(context, ref),
-      ),
-      body: switch (printers) {
-        AsyncData(:final value) when value.isEmpty => const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Sin impresoras. La caja vende igual; agrega una para imprimir '
-              'comandas y tickets.',
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        AsyncData(:final value) => ListView(
+    final c = CarticaColors.of(context);
+    return CarticaScaffold(
+      title: 'Impresoras',
+      child: switch (printers) {
+        AsyncData(:final value) => FormBody(
           children: [
+            if (value.isEmpty)
+              Text(
+                'Sin impresoras. La caja vende igual; agrega una para imprimir '
+                'comandas y tickets.',
+                style: TextStyle(fontSize: 16, color: c.muted),
+              ),
             for (final p in value)
-              ListTile(
-                key: Key('printer-${p.id}'),
-                title: Text(p.name),
-                subtitle: Text(
-                  '${p.connection.label} · ${p.address} · ${p.widthMm} mm'
-                  '${p.tickets ? ' · tickets' : ''}'
-                  '${p.stationIds.isEmpty ? '' : ' · ${p.stationIds.length} estacion(es)'}',
-                ),
-                onTap: () => _edit(context, ref, p),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      key: Key('printer-test-${p.id}'),
-                      tooltip: 'Pagina de prueba',
-                      icon: const Icon(Icons.print),
-                      onPressed: () {
-                        final messenger = ScaffoldMessenger.of(context);
-                        printInBackground(messenger, () async {
-                          final failures = await ref
-                              .read(printServiceProvider)
-                              .printTest(p);
-                          if (failures.isEmpty) {
-                            messenger.showSnackBar(
-                              const SnackBar(content: Text('Prueba enviada')),
-                            );
-                          }
-                          return failures;
-                        });
-                      },
-                    ),
-                    IconButton(
-                      key: Key('printer-delete-${p.id}'),
-                      tooltip: 'Quitar',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        await ref.read(printerStoreProvider).remove(p.id);
-                        ref.invalidate(printersProvider);
-                      },
-                    ),
-                  ],
+              Panel(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  key: Key('printer-${p.id}'),
+                  title: Text(p.name),
+                  subtitle: Text(
+                    '${p.connection.label} · ${p.address} · ${p.widthMm} mm'
+                    '${p.tickets ? ' · tickets' : ''}${_stations(p)}',
+                  ),
+                  onTap: () => _edit(context, ref, p),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: Key('printer-test-${p.id}'),
+                        tooltip: 'Página de prueba',
+                        icon: const Icon(Icons.print_outlined),
+                        onPressed: () {
+                          final messenger = ScaffoldMessenger.of(context);
+                          printInBackground(messenger, () async {
+                            final failures = await ref
+                                .read(printServiceProvider)
+                                .printTest(p);
+                            if (failures.isEmpty) {
+                              messenger.showSnackBar(
+                                const SnackBar(content: Text('Prueba enviada')),
+                              );
+                            }
+                            return failures;
+                          });
+                        },
+                      ),
+                      IconButton(
+                        key: Key('printer-delete-${p.id}'),
+                        tooltip: 'Quitar',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          await ref.read(printerStoreProvider).remove(p.id);
+                          ref.invalidate(printersProvider);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            FilledButton.icon(
+              key: const Key('printer-add'),
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar impresora'),
+              onPressed: () => _edit(context, ref),
+            ),
           ],
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
   }
+
+  static String _stations(PrinterConfig p) => switch (p.stationIds.length) {
+    0 => '',
+    1 => ' · 1 estación',
+    final n => ' · $n estaciones',
+  };
 }
 
 /// Datos de una impresora: conexion, ancho y que imprime (RF-005-02).
@@ -146,7 +154,7 @@ class _PrinterFormState extends ConsumerState<PrinterForm> {
   Future<void> _save() async {
     final port = int.tryParse(_port.text.trim());
     if (_name.text.trim().isEmpty || _address.text.trim().isEmpty) {
-      setState(() => _error = 'Escribe el nombre y la direccion.');
+      setState(() => _error = 'Escribe el nombre y la dirección.');
       return;
     }
     if (_connection == PrinterConnection.network &&
@@ -178,10 +186,9 @@ class _PrinterFormState extends ConsumerState<PrinterForm> {
   @override
   Widget build(BuildContext context) {
     final stations = ref.watch(stationsProvider).value ?? const <Station>[];
-    return Scaffold(
-      appBar: AppBar(title: const Text('Impresora')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    return CarticaScaffold(
+      title: 'Impresora',
+      child: FormBody(
         children: [
           TextField(
             key: const Key('printer-name'),
@@ -190,7 +197,6 @@ class _PrinterFormState extends ConsumerState<PrinterForm> {
               labelText: 'Nombre (Cocina, Caja)',
             ),
           ),
-          const SizedBox(height: 8),
           SegmentedButton<PrinterConnection>(
             key: const Key('printer-connection'),
             segments: [
@@ -219,7 +225,6 @@ class _PrinterFormState extends ConsumerState<PrinterForm> {
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'Puerto'),
             ),
-          const SizedBox(height: 8),
           SegmentedButton<int>(
             key: const Key('printer-width'),
             segments: const [
@@ -238,7 +243,7 @@ class _PrinterFormState extends ConsumerState<PrinterForm> {
           if (_tickets) ...[
             SwitchListTile(
               key: const Key('printer-drawer'),
-              title: const Text('Abre el cajon monedero al cobrar'),
+              title: const Text('Abre el cajón monedero al cobrar'),
               value: _drawer,
               onChanged: (v) => setState(() => _drawer = v),
             ),
@@ -262,12 +267,7 @@ class _PrinterFormState extends ConsumerState<PrinterForm> {
               ),
             ),
           if (_error != null)
-            Text(
-              _error!,
-              key: const Key('printer-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          const SizedBox(height: 12),
+            ErrorText(_error!, key: const Key('printer-error')),
           FilledButton(
             key: const Key('printer-save'),
             onPressed: _save,

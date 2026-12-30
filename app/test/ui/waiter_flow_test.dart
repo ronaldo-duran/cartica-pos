@@ -118,6 +118,13 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> pin(WidgetTester tester, String digits) async {
+    for (final d in digits.split('')) {
+      await tap(tester, Key('pin-$d'));
+    }
+    await tap(tester, const Key('pin-ok'));
+  }
+
   Future<void> poll(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 2));
     await settle(tester);
@@ -149,29 +156,36 @@ void main() {
       await tester.enterText(find.byKey(const Key('waiter-name')), 'Luis');
       await tap(tester, const Key('waiter-pair'));
 
-      await tester.enterText(find.byKey(const Key('waiter-pin')), '9999');
-      await tap(tester, const Key('waiter-signin'));
+      await pin(tester, '9999');
       expect(find.textContaining('PIN incorrecto'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('waiter-pin')), '4444');
-      await tap(tester, const Key('waiter-signin'));
+      await pin(tester, '4444');
       expect(find.text('Mesas · Luis'), findsOneWidget);
 
       // El plano llego de la caja principal.
       await tap(tester, const Key('floor-table-4'));
       expect(find.text('Mesa 4 · C1-0001'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('waiter-add-$empanada')),
-        100,
-      );
       await tap(tester, const Key('waiter-add-$empanada'));
       await tap(tester, const Key('item-add'));
-      expect(find.text('1 x Empanada'), findsOneWidget);
-      expect(find.text('Enviar (1)'), findsOneWidget);
+      expect(find.text('Lleva 1 producto'), findsOneWidget);
+      expect(find.text('Enviar 1 a cocina'), findsOneWidget);
+
+      // La lista se abre ahi mismo y "volver" regresa a la carta.
+      await tap(tester, const Key('waiter-toggle-lines'));
+      final lines = find.byKey(const Key('waiter-order-lines'));
+      Finder inLines(String text) =>
+          find.descendant(of: lines, matching: find.text(text));
+      expect(inLines('Empanada'), findsOneWidget);
+      expect(inLines('Sin enviar'), findsOneWidget);
 
       await tap(tester, const Key('waiter-send'));
       expect(sent, [1]);
-      expect(find.textContaining('En cocina'), findsOneWidget);
+      expect(inLines('En cocina'), findsOneWidget);
+      expect(find.byTooltip('Anular'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(lines, findsNothing);
+      expect(find.byKey(const Key('waiter-add-$empanada')), findsOneWidget);
 
       await tap(tester, const Key('waiter-bill'));
       expect(bills, ['C1-0001']);
@@ -194,9 +208,10 @@ void main() {
       offline = true;
       await poll(tester);
       expect(find.byKey(const Key('waiter-offline')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('waiter-table')));
       await tester.enterText(find.byKey(const Key('waiter-table')), '9');
       await tap(tester, const Key('waiter-open'));
-      expect(find.textContaining('Sin conexion con la caja'), findsWidgets);
+      expect(find.textContaining('Sin conexión con la caja'), findsWidgets);
       expect((await orders.openOrders()).length, 1);
 
       // Vuelve la red; el dueno quita el celular y vuelve a emparejar

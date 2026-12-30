@@ -46,7 +46,7 @@ class LanServer {
         await for (final chunk in request) {
           bytes.addAll(chunk);
           if (bytes.length > 64 * 1024) {
-            throw const FormatException('Peticion demasiado grande.');
+            throw const FormatException('Petición demasiado grande.');
           }
         }
         body = bytes.isEmpty ? null : jsonDecode(utf8.decode(bytes));

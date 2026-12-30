@@ -15,19 +15,26 @@ import '../features/orders/order_math.dart';
 import '../features/orders/order_repository.dart';
 import '../features/session/providers.dart';
 import '../features/session/session_controller.dart';
-import '../money/cop.dart';
 import 'breb_screens.dart';
 import 'floor_plan.dart';
 import 'item_dialog.dart';
 import 'menu_screen.dart';
 import 'order_screens.dart' show askText;
+import 'theme/cartica_theme.dart';
+import 'widgets/brand_split.dart';
+import 'widgets/cartica_scaffold.dart';
+import 'widgets/form_body.dart';
+import 'widgets/order_lines.dart';
+import 'widgets/order_tile.dart';
+import 'widgets/pin_pad.dart';
+import 'widgets/product_picker.dart';
 
 void _toast(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
 
 String _lanMessage(Object error) => switch (error) {
-  LanUnavailable() => 'Sin conexion con la caja. No se envio nada.',
+  LanUnavailable() => 'Sin conexión con la caja. No se envió nada.',
   LanRejected(:final message) => message,
   _ => '$error',
 };
@@ -78,60 +85,54 @@ class _WaiterPairState extends ConsumerState<WaiterPairScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Celular de mesero')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'En la caja principal, abre "Caja principal" y toca '
-            '"Emparejar un celular". Escribe aqui la direccion y el codigo '
-            'que aparecen. El celular debe estar en el wifi del local.',
+  Widget build(BuildContext context) => CarticaScaffold(
+    title: 'Celular de mesero',
+    showConnection: false,
+    child: FormBody(
+      maxWidth: 480,
+      children: [
+        Text(
+          'En la caja, abre Turno, "Caja principal y meseros" y toca '
+          '"Emparejar un celular". Escribe aquí la dirección y el código '
+          'que aparecen. El celular debe estar en el wifi del local.',
+          style: TextStyle(fontSize: 16, color: CarticaColors.of(context).ink),
+        ),
+        TextField(
+          key: const Key('waiter-host'),
+          controller: _host,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            labelText: 'Dirección de la caja',
+            hintText: '192.168.1.20',
           ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('waiter-host'),
-            controller: _host,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'Direccion de la caja',
-              hintText: '192.168.1.20',
-            ),
+        ),
+        TextField(
+          key: const Key('waiter-code'),
+          controller: _code,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 6,
+          decoration: const InputDecoration(labelText: 'Código'),
+        ),
+        TextField(
+          key: const Key('waiter-name'),
+          controller: _name,
+          maxLength: 40,
+          decoration: const InputDecoration(
+            labelText: 'Nombre de este celular',
+            hintText: 'Celular de Luis',
           ),
-          TextField(
-            key: const Key('waiter-code'),
-            controller: _code,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            maxLength: 6,
-            decoration: const InputDecoration(labelText: 'Codigo'),
-          ),
-          TextField(
-            key: const Key('waiter-name'),
-            controller: _name,
-            maxLength: 40,
-            decoration: const InputDecoration(
-              labelText: 'Nombre de este celular',
-              hintText: 'Celular de Luis',
-            ),
-          ),
-          if (_error != null)
-            Text(
-              _error!,
-              key: const Key('waiter-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('waiter-pair'),
-            onPressed: _busy ? null : _pair,
-            child: Text(_busy ? 'Emparejando...' : 'Emparejar'),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+        if (_error != null) ErrorText(_error!, key: const Key('waiter-error')),
+        FilledButton(
+          key: const Key('waiter-pair'),
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 60)),
+          onPressed: _busy ? null : _pair,
+          child: Text(_busy ? 'Emparejando...' : 'Emparejar'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// El celular del mesero: PIN y luego las mesas (spec 012).
@@ -145,10 +146,8 @@ class WaiterGate extends ConsumerStatefulWidget {
 }
 
 class _WaiterGateState extends ConsumerState<WaiterGate> {
-  final _pin = TextEditingController();
   WaiterSession? _session;
   String? _error;
-  var _busy = false;
 
   @override
   void initState() {
@@ -156,36 +155,32 @@ class _WaiterGateState extends ConsumerState<WaiterGate> {
     unawaited(ref.read(smsReaderProvider.notifier).restore());
   }
 
-  @override
-  void dispose() {
-    _pin.dispose();
-    super.dispose();
-  }
-
-  Future<void> _signIn() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+  Future<bool> _signIn(String pin) async {
     try {
       final client = ref.read(lanClientProvider);
-      final session = await client.signIn(widget.link, _pin.text);
+      final session = await client.signIn(widget.link, pin);
       await syncWaiterMenu(ref, widget.link, session);
-      _pin.clear();
-      setState(() => _session = session);
+      if (mounted) {
+        setState(() {
+          _session = session;
+          _error = null;
+        });
+      }
     } on LanRejected catch (e) {
       if (e.deviceRevoked) {
         await ref.read(sessionProvider.notifier).unpairWaiter();
-        return;
+        return false;
       }
-      setState(() => _error = e.message);
-    } on LanUnavailable catch (e) {
-      setState(() => _error = _lanMessage(e));
-    } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() => _error = e.message);
+      }
+      return true;
+    } on LanUnavailable catch (e) {
+      if (mounted) {
+        setState(() => _error = _lanMessage(e));
       }
     }
+    return false;
   }
 
   /// La caja dijo que la sesion o el equipo ya no sirven.
@@ -213,49 +208,21 @@ class _WaiterGateState extends ConsumerState<WaiterGate> {
         onSignOut: () => setState(() => _session = null),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.link.merchantName)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                'Mesero · ${widget.link.registerName}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('waiter-pin'),
-                controller: _pin,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                maxLength: 6,
-                decoration: InputDecoration(
-                  labelText: 'PIN',
-                  errorText: _error,
-                ),
-                onSubmitted: (_) => _signIn(),
-              ),
-              FilledButton(
-                key: const Key('waiter-signin'),
-                onPressed: _busy ? null : _signIn,
-                child: Text(_busy ? 'Entrando...' : 'Entrar'),
-              ),
-              const SizedBox(height: 24),
-              TextButton(
-                key: const Key('waiter-unpair'),
-                onPressed: () =>
-                    ref.read(sessionProvider.notifier).unpairWaiter(),
-                child: const Text('Desemparejar este celular'),
-              ),
-              const SmsReaderSwitch(forwarding: true),
-            ],
+    return BrandSplit(
+      title: widget.link.merchantName,
+      subtitle: 'Mesero · ${widget.link.registerName}',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          PinPad(message: _error, onSubmit: _signIn),
+          TextButton(
+            key: const Key('waiter-unpair'),
+            onPressed: () => ref.read(sessionProvider.notifier).unpairWaiter(),
+            child: const Text('Desemparejar este celular'),
           ),
-        ),
+          const SmsReaderSwitch(forwarding: true),
+        ],
       ),
     );
   }
@@ -381,67 +348,53 @@ class _WaiterHomeState extends ConsumerState<WaiterHome> {
   @override
   Widget build(BuildContext context) {
     final floor = ref.watch(floorProvider).value ?? const <FloorArea>[];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Mesas · ${widget.session.name}'),
-        actions: [
-          IconButton(
-            key: const Key('waiter-signout'),
-            tooltip: 'Salir',
-            icon: const Icon(Icons.logout),
-            onPressed: widget.onSignOut,
+    final now = ref.watch(clockProvider)();
+    final c = CarticaColors.of(context);
+    return CarticaScaffold(
+      title: 'Mesas · ${widget.session.name}',
+      showConnection: false,
+      actions: [
+        IconButton(
+          key: const Key('waiter-signout'),
+          tooltip: 'Salir',
+          icon: const Icon(Icons.logout),
+          onPressed: widget.onSignOut,
+        ),
+      ],
+      banners: [
+        if (_offline)
+          const StatusNotice(
+            key: Key('waiter-offline'),
+            icon: Icons.wifi_off_outlined,
+            title: 'Sin conexión con la caja',
+            body:
+                'Revisa el wifi o que la caja principal tenga la app abierta.',
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
+      ],
+      child: FormBody(
+        maxWidth: 1100,
         children: [
-          if (_offline)
-            Card(
-              key: const Key('waiter-offline'),
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text(
-                  'Sin conexion con la caja. Revisa el wifi o que la caja '
-                  'principal tenga la app abierta.',
-                ),
-              ),
-            ),
           if (floor.isNotEmpty)
             FloorPlanView(
               areas: floor,
               orders: _orders,
-              now: ref.watch(clockProvider)(),
+              now: now,
+              grid: !isWide(context),
               onTable: (table, _) => _open(table.name),
             ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final o in _orders)
-                ActionChip(
-                  key: Key('waiter-order-${o.tableLabel}'),
-                  label: Text(
-                    'Mesa ${o.tableLabel} · ${formatCop(o.total)}'
-                    '${o.billRequested ? ' · cuenta' : ''}',
-                  ),
-                  onPressed: () => _open(o.tableLabel ?? ''),
-                ),
-            ],
-          ),
           Row(
+            spacing: 8,
             children: [
               Expanded(
                 child: TextField(
                   key: const Key('waiter-table'),
                   controller: _table,
-                  decoration: const InputDecoration(labelText: 'Mesa'),
+                  decoration: InputDecoration(
+                    labelText: floor.isEmpty ? 'Mesa' : 'Otra mesa',
+                  ),
                   onSubmitted: _open,
                 ),
               ),
-              const SizedBox(width: 8),
               FilledButton(
                 key: const Key('waiter-open'),
                 onPressed: () => _open(_table.text),
@@ -449,6 +402,22 @@ class _WaiterHomeState extends ConsumerState<WaiterHome> {
               ),
             ],
           ),
+          if (_orders.isNotEmpty)
+            Text(
+              'Pedidos abiertos',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: c.ink,
+              ),
+            ),
+          for (final o in sortOpenOrders(_orders))
+            OrderTile(
+              key: Key('waiter-order-${o.tableLabel}'),
+              order: o,
+              now: now,
+              onTap: () => _open(o.tableLabel ?? ''),
+            ),
         ],
       ),
     );
@@ -478,6 +447,9 @@ class WaiterOrderScreen extends ConsumerStatefulWidget {
 class _WaiterOrderState extends ConsumerState<WaiterOrderScreen> {
   late OrderView _order = widget.initial;
   var _busy = false;
+
+  /// En pantalla angosta: la lista del pedido en vez de la carta.
+  var _showLines = false;
 
   LanClient get _client => ref.read(lanClientProvider);
 
@@ -543,7 +515,7 @@ class _WaiterOrderState extends ConsumerState<WaiterOrderScreen> {
       title: 'Cambiar de mesa',
       label: 'Mesa nueva',
     );
-    if (table == null) {
+    if (table == null || !mounted) {
       return;
     }
     await _run(
@@ -555,105 +527,159 @@ class _WaiterOrderState extends ConsumerState<WaiterOrderScreen> {
   @override
   Widget build(BuildContext context) {
     final order = _order;
-    final menu = ref.watch(menuProvider).value ?? const <MenuCategory>[];
-    final unsent = order.lines.where((l) => !l.sent).length;
-    return Scaffold(
-      appBar: AppBar(title: Text('Mesa ${order.tableLabel} · ${order.number}')),
-      body: ListView(
-        key: const Key('waiter-order'),
-        padding: const EdgeInsets.all(8),
-        children: [
-          if (order.createdByName != null || order.billRequested)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                [
-                  if (order.createdByName != null)
-                    'Tomo: ${order.createdByName}',
-                  if (order.billRequested) 'Cuenta pedida',
-                ].join(' · '),
-              ),
-            ),
-          for (final line in order.lines)
-            ListTile(
-              key: Key('waiter-line-${line.id}'),
-              dense: true,
-              title: Text('${line.quantity} x ${line.name}'),
-              subtitle: Text(
-                [
-                  ...line.modifiers.map((m) => m.name),
-                  if (line.note != null) line.note!,
-                  if (line.sent) 'En cocina' else 'Sin enviar',
-                ].join(' · '),
-              ),
-              trailing: line.sent
-                  ? Text(formatCop(line.total))
-                  : IconButton(
-                      key: Key('waiter-remove-${line.id}'),
-                      tooltip: 'Quitar',
-                      icon: const Icon(Icons.close),
-                      onPressed: _busy
-                          ? null
-                          : () => _run(
-                              () => _client.removeItem(
-                                widget.link,
-                                widget.session,
-                                orderId: order.id,
-                                itemId: line.id,
-                              ),
-                            ),
-                    ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              'Total ${formatCop(order.total)}',
-              key: const Key('waiter-total'),
-              style: Theme.of(context).textTheme.titleLarge,
+    final c = CarticaColors.of(context);
+    final products = ProductPicker(
+      menu: ref.watch(menuProvider).value ?? const <MenuCategory>[],
+      units: unitsByProduct(order),
+      keyPrefix: 'waiter-add-',
+      enabled: !_busy,
+      onAdd: _add,
+    );
+    return LayoutBuilder(
+      builder: (context, size) {
+        final wide = size.maxWidth >= wideBreakpoint;
+        final showLines = !wide && _showLines;
+        return PopScope(
+          // Volver desde la lista regresa a la carta, no a las mesas.
+          canPop: !showLines,
+          onPopInvokedWithResult: (popped, _) {
+            if (!popped) {
+              setState(() => _showLines = false);
+            }
+          },
+          child: CarticaScaffold(
+            key: const Key('waiter-order'),
+            title: 'Mesa ${order.tableLabel} · ${order.number}',
+            subtitle: _meta.isEmpty ? null : _meta,
+            toastLift: wide ? 0 : 210,
+            showConnection: false,
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: products),
+                      Container(
+                        width: size.maxWidth >= 1000 ? 390 : 350,
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          border: Border(left: BorderSide(color: c.line)),
+                        ),
+                        child: Column(
+                          children: [
+                            Expanded(child: _lines()),
+                            _bar(wide),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      Expanded(
+                        child: showLines
+                            ? ColoredBox(color: c.surface, child: _lines())
+                            : products,
+                      ),
+                      _bar(wide),
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  String get _meta => [
+    if (_order.createdByName != null) 'Tomó: ${_order.createdByName}',
+    if (_order.billRequested) 'Cuenta pedida',
+  ].join(' · ');
+
+  Widget _lines() => OrderLines(
+    order: _order,
+    canRemoveSent: false,
+    keyPrefix: 'waiter-',
+    onRemove: _busy
+        ? null
+        : (line) => _run(
+            () => _client.removeItem(
+              widget.link,
+              widget.session,
+              orderId: _order.id,
+              itemId: line.id,
             ),
           ),
-          const Divider(),
-          for (final category in menu) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
-              child: Text(
-                category.name,
-                style: Theme.of(context).textTheme.titleMedium,
+  );
+
+  /// Cuantos productos lleva, el total y lo que se puede hacer.
+  Widget _bar(bool wide) {
+    final order = _order;
+    final c = CarticaColors.of(context);
+    final units = order.lines.fold(0, (sum, l) => sum + l.quantity);
+    final unsent = unsentUnits(order);
+    final count = Text(
+      units == 1 ? 'Lleva 1 producto' : 'Lleva $units productos',
+      overflow: TextOverflow.ellipsis,
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (!wide && order.billRequested)
+            Text(
+              _meta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: c.warnInk,
               ),
             ),
-            for (final p in category.products)
-              ListTile(
-                key: Key('waiter-add-${p.id}'),
-                enabled: !p.isSoldOut && !_busy,
-                title: Text(p.name),
-                trailing: Text(p.isSoldOut ? 'Agotado' : formatCop(p.price)),
-                onTap: () => _add(p),
-              ),
-          ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
+          Row(
             children: [
               Expanded(
-                child: FilledButton(
-                  key: const Key('waiter-send'),
-                  onPressed: unsent == 0 || _busy
-                      ? null
-                      : () => _run(
-                          () => _client.send(
-                            widget.link,
-                            widget.session,
-                            order.id,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: wide
+                      ? count
+                      : TextButton.icon(
+                          key: const Key('waiter-toggle-lines'),
+                          icon: Icon(
+                            _showLines
+                                ? Icons.restaurant_menu
+                                : Icons.receipt_long_outlined,
                           ),
-                          done: 'Enviado a cocina',
+                          label: _showLines
+                              ? const Text('Ver la carta')
+                              : count,
+                          onPressed: () =>
+                              setState(() => _showLines = !_showLines),
                         ),
-                  child: Text(unsent == 0 ? 'Enviar' : 'Enviar ($unsent)'),
                 ),
               ),
-              const SizedBox(width: 8),
+              MoneyText(order.total, key: const Key('waiter-total'), size: 22),
+            ],
+          ),
+          FilledButton(
+            key: const Key('waiter-send'),
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
+            onPressed: unsent == 0 || _busy
+                ? null
+                : () => _run(
+                    () => _client.send(widget.link, widget.session, order.id),
+                    done: 'Enviado a cocina',
+                  ),
+            child: Text(sendLabel(unsent)),
+          ),
+          Row(
+            spacing: 8,
+            children: [
               Expanded(
                 child: OutlinedButton(
                   key: const Key('waiter-bill'),
@@ -667,22 +693,21 @@ class _WaiterOrderState extends ConsumerState<WaiterOrderScreen> {
                           ),
                           done: 'Cuenta pedida a la caja',
                         ),
-                  child: const Text('Cuenta'),
+                  child: const FittedBox(child: Text('Pedir cuenta')),
                 ),
               ),
-              const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
                   key: const Key('waiter-move'),
                   onPressed: _busy || order.kind != OrderKind.table
                       ? null
                       : _move,
-                  child: const Text('Mesa'),
+                  child: const FittedBox(child: Text('Cambiar mesa')),
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

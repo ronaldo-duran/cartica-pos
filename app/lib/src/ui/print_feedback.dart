@@ -25,7 +25,7 @@ void report(ScaffoldMessengerState messenger, List<PrintFailure> failures) {
     SnackBar(
       key: const Key('print-failed'),
       duration: const Duration(seconds: 10),
-      content: Text('No se pudo imprimir en $names. El pedido quedo guardado.'),
+      content: Text('No se pudo imprimir en $names. El pedido quedó guardado.'),
       action: SnackBarAction(
         label: 'Reintentar',
         onPressed: () => printInBackground(messenger, () async {

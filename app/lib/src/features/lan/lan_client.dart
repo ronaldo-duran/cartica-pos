@@ -265,7 +265,7 @@ class LanClient {
     if (response.statusCode >= 400) {
       throw LanRejected(
         json['error'] as String? ?? 'error',
-        json['message'] as String? ?? 'La caja no acepto la peticion.',
+        json['message'] as String? ?? 'La caja no aceptó la petición.',
       );
     }
     return json;

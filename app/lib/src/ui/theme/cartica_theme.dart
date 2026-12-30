@@ -61,6 +61,23 @@ bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
 
 /// Tema unico de la app, con la marca de Cartica (RF-018-01).
+/// Donde salen los avisos cortos: nunca encima de los botones de cobrar y
+/// enviar. En pantalla ancha abajo a la izquierda; en el celular, [lift]
+/// puntos por encima de la barra de abajo.
+ThemeData toastTheme(BuildContext context, {double lift = 0}) {
+  final theme = Theme.of(context);
+  final width = MediaQuery.sizeOf(context).width;
+  final wide = isWide(context);
+  return theme.copyWith(
+    snackBarTheme: theme.snackBarTheme.copyWith(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: wide
+          ? EdgeInsets.fromLTRB(16, 0, width - 16 - (width / 2.4), 16)
+          : EdgeInsets.fromLTRB(12, 0, 12, 12 + lift),
+    ),
+  );
+}
+
 ThemeData carticaTheme() {
   const c = CarticaColors();
   const scheme = ColorScheme.light(
@@ -178,7 +195,7 @@ ThemeData carticaTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      width: 420,
+      insetPadding: const EdgeInsets.all(16),
       backgroundColor: c.ink,
       contentTextStyle: strong.copyWith(
         fontFamily: 'Instrument Sans',
@@ -188,6 +205,13 @@ ThemeData carticaTheme() {
       shape: shape,
     ),
     dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStatePropertyAll(c.surface),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? c.ok : c.muted,
+      ),
+      trackOutlineColor: WidgetStatePropertyAll(scheme.surfaceTint),
+    ),
     listTileTheme: ListTileThemeData(
       titleTextStyle: strong.copyWith(
         fontFamily: 'Instrument Sans',

@@ -62,7 +62,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (mounted) {
       ref
         ..invalidate(openOrdersProvider)
-        ..invalidate(currentShiftProvider);
+        ..invalidate(currentShiftProvider)
+        ..invalidate(shiftSummaryProvider)
+        ..invalidate(paidOrdersProvider);
     }
   }
 
@@ -75,9 +77,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       String title,
       Widget child, {
       bool needsShift = false,
+      String? subtitle,
     }) =>
         (_) => _Section(
           title: title,
+          subtitle: subtitle,
           staff: staff,
           info: widget.info,
           onSignOut: _signOut,
@@ -115,7 +119,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           navKey: const Key('open-menu'),
           label: 'Carta',
           icon: Icons.restaurant_menu,
-          builder: section('Carta', MenuView(staff: staff)),
+          builder: section(
+            'Carta',
+            MenuView(staff: staff),
+            subtitle: 'Apaga lo que se acabó',
+          ),
         ),
         if (_cash)
           ShellSection(
@@ -139,9 +147,13 @@ class _Section extends ConsumerWidget {
     required this.onSignOut,
     required this.needsShift,
     required this.child,
+    this.subtitle,
   });
 
   final String title;
+
+  /// Sin uno propio se dice el comercio y la caja.
+  final String? subtitle;
   final Staff staff;
   final RegisterInfo info;
   final VoidCallback onSignOut;
@@ -154,7 +166,7 @@ class _Section extends ConsumerWidget {
     final closed = needsShift && shift.hasValue && shift.value == null;
     return CarticaScaffold(
       title: closed ? 'Abrir turno' : title,
-      subtitle: '${info.merchantName} · ${info.registerName}',
+      subtitle: subtitle ?? '${info.merchantName} · ${info.registerName}',
       actions: [
         if (!isWide(context))
           IconButton(

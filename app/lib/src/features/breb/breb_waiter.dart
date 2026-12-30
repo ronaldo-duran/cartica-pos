@@ -243,8 +243,8 @@ class BrebWaiter extends Notifier<List<BrebWait>> {
         _put(
           current.copyWith(
             message: () =>
-                'El recibo no salio por ${failures.first.printer}. '
-                'Reimprimelo en Cobrados.',
+                'El recibo no salió por ${failures.first.printer}. '
+                'Reimprímelo en Cobrados.',
           ),
         );
       }

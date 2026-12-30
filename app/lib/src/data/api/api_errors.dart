@@ -10,12 +10,12 @@ sealed class ApiException implements Exception {
 
 /// Sin red, o la nube no respondio. La caja sigue vendiendo.
 class ApiOffline extends ApiException {
-  const ApiOffline() : super('Sin conexion con la nube.');
+  const ApiOffline() : super('Sin conexión con la nube.');
 }
 
 /// El token no sirve: hay que vincular la caja otra vez.
 class ApiUnauthenticated extends ApiException {
-  const ApiUnauthenticated() : super('La caja no esta vinculada.');
+  const ApiUnauthenticated() : super('La caja no está vinculada.');
 }
 
 /// El dueno revoco esta caja (CA-001-04).
@@ -33,7 +33,7 @@ class ApiValidation extends ApiException {
 /// Cualquier otra respuesta inesperada.
 class ApiServerError extends ApiException {
   const ApiServerError(this.statusCode)
-    : super('La nube respondio con un error ($statusCode).');
+    : super('La nube respondió con un error ($statusCode).');
 
   final int statusCode;
 }

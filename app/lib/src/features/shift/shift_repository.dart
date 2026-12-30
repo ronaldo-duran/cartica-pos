@@ -285,7 +285,7 @@ class ShiftRepository {
       if (open > 0) {
         throw ShiftException(
           'Hay $open ${open == 1 ? 'pedido abierto' : 'pedidos abiertos'}. '
-          'Cobralos o pasalos al siguiente turno antes de cerrar.',
+          'Cóbralos o pásalos al siguiente turno antes de cerrar.',
         );
       }
       final summary = await this.summary(shift.id);

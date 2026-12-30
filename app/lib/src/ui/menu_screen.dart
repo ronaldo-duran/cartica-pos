@@ -6,6 +6,7 @@ import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../features/shift/shift_repository.dart';
 import '../money/cop.dart';
+import 'theme/cartica_theme.dart';
 
 final menuProvider = FutureProvider.autoDispose<List<MenuCategory>>(
   (ref) => ref.watch(menuRepositoryProvider).load(),
@@ -46,41 +47,85 @@ class MenuView extends ConsumerWidget {
           key: Key('menu-empty'),
         ),
       ),
-      AsyncData(:final value) => ListView(
-        children: [
+      AsyncData(:final value) => CustomScrollView(
+        slivers: [
           for (final category in value) ...[
-            ListTile(
-              title: Text(
-                category.name,
-                style: Theme.of(context).textTheme.titleMedium,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  category.name,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: CarticaColors.of(context).ink,
+                  ),
+                ),
               ),
             ),
-            for (final product in category.products)
-              SwitchListTile(
-                key: Key('sold-out-${product.id}'),
-                title: Text(product.name),
-                subtitle: Text(
-                  product.isSoldOut
-                      ? 'Agotado · ${formatCop(product.price)}'
-                      : formatCop(product.price),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 420,
+                  mainAxisExtent: 80,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
                 ),
-                value: !product.isSoldOut,
-                onChanged: (available) async {
-                  await ref
-                      .read(menuRepositoryProvider)
-                      .setSoldOut(
-                        productId: product.id,
-                        soldOut: !available,
-                        staffId: staff.id,
-                      );
-                  ref.invalidate(menuProvider);
-                },
+                itemCount: category.products.length,
+                itemBuilder: (context, i) =>
+                    _product(context, ref, category.products[i]),
               ),
+            ),
           ],
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
         ],
       ),
       AsyncError(:final error) => Center(child: Text('Error: $error')),
       _ => const Center(child: CircularProgressIndicator()),
     };
+  }
+
+  Widget _product(BuildContext context, WidgetRef ref, MenuProduct product) {
+    final c = CarticaColors.of(context);
+    final soldOut = product.isSoldOut;
+    return Material(
+      color: soldOut ? c.brandTint : c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: c.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Center(
+        child: SwitchListTile(
+          key: Key('sold-out-${product.id}'),
+          title: Text(
+            product.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            soldOut
+                ? 'Agotado · ${formatCop(product.price)}'
+                : formatCop(product.price),
+            style: TextStyle(
+              fontWeight: soldOut ? FontWeight.w600 : null,
+              color: soldOut ? c.brandText : c.muted,
+            ),
+          ),
+          value: !soldOut,
+          onChanged: (available) async {
+            await ref
+                .read(menuRepositoryProvider)
+                .setSoldOut(
+                  productId: product.id,
+                  soldOut: !available,
+                  staffId: staff.id,
+                );
+            ref.invalidate(menuProvider);
+          },
+        ),
+      ),
+    );
   }
 }

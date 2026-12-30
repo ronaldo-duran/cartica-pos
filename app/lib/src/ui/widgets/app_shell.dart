@@ -91,7 +91,7 @@ class _AppShellState extends State<AppShell> {
             )
           : _BottomNav(sections: widget.sections, index: index, onTap: _go),
     );
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: c.surface,
       // El teclado del celular lo acomoda la pantalla de adentro.
       resizeToAvoidBottomInset: false,
@@ -112,6 +112,16 @@ class _AppShellState extends State<AppShell> {
                   depth > 0 ? const SizedBox.shrink() : child!,
               child: SafeArea(top: false, child: nav),
             ),
+    );
+    // Los avisos salen en este marco: por encima de "Nuevo pedido" en las
+    // secciones y de la barra de cobrar en el pedido.
+    return ValueListenableBuilder(
+      valueListenable: _depth,
+      builder: (context, depth, child) => Theme(
+        data: toastTheme(context, lift: depth > 0 ? 128 : 76),
+        child: child!,
+      ),
+      child: scaffold,
     );
   }
 }

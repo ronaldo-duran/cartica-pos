@@ -84,7 +84,7 @@ class DeviceRegistry {
     final current = currentCode;
     if (current == null) {
       throw const PairingFailed(
-        'No hay un codigo vigente: genera uno en la caja principal.',
+        'No hay un código vigente: genera uno en la caja principal.',
       );
     }
     if (!_same(code.trim(), current.code)) {
@@ -92,7 +92,7 @@ class DeviceRegistry {
       if (_wrongAttempts >= maxCodeAttempts) {
         _code = null;
       }
-      throw const PairingFailed('El codigo no es el de la caja.');
+      throw const PairingFailed('El código no es el de la caja.');
     }
     _code = null;
     final cleanName = name.trim().isEmpty ? 'Celular' : name.trim();

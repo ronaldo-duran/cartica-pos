@@ -218,7 +218,7 @@ void main() {
     );
     for (final (ids, message) in [
       (<String>[], 'al menos 1'),
-      (['O1', 'O2', 'O3'], 'maximo 2'),
+      (['O1', 'O2', 'O3'], 'máximo 2'),
       (['O1', 'O1'], 'repetido'),
       (['O1', 'X9'], 'no es de este producto'),
     ]) {

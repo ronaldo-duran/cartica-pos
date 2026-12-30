@@ -110,7 +110,7 @@ class Settlement {
       return 'Los valores no pueden ser negativos.';
     }
     if (nonCash > total) {
-      return 'Transferencia, datafono y Bre-B pasan del total.';
+      return 'Transferencia, datáfono y Bre-B pasan del total.';
     }
     if (cashTendered < cash) {
       return 'Falta efectivo para cubrir el total.';
