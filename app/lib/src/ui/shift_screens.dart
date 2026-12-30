@@ -2,17 +2,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/orders/order_math.dart';
 import '../features/orders/order_repository.dart' show brebSplit;
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
 import '../features/shift/shift_repository.dart';
 import '../money/cop.dart';
 import '../money/payment_method.dart';
-import 'floor_plan.dart';
+import 'breb_screens.dart';
 import 'order_screens.dart';
+import 'principal_screen.dart';
+import 'printers_screen.dart';
 import 'sync_status_bar.dart';
-import 'update_banner.dart';
+import 'theme/cartica_theme.dart';
+import 'widgets/action_tile.dart';
+import 'widgets/keypad.dart';
 
 final currentShiftProvider = FutureProvider.autoDispose<OpenShift?>(
   (ref) => ref.watch(shiftRepositoryProvider).current(),
@@ -27,17 +30,17 @@ void _toast(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
 
-/// Estado del turno en el inicio de la caja (HU-006-01).
-class ShiftPanel extends ConsumerStatefulWidget {
-  const ShiftPanel({required this.staff, super.key});
+/// Abrir el turno con la base en efectivo (HU-006-01).
+class OpenShiftView extends ConsumerStatefulWidget {
+  const OpenShiftView({required this.staff, super.key});
 
   final Staff staff;
 
   @override
-  ConsumerState<ShiftPanel> createState() => _ShiftPanelState();
+  ConsumerState<OpenShiftView> createState() => _OpenShiftViewState();
 }
 
-class _ShiftPanelState extends ConsumerState<ShiftPanel> {
+class _OpenShiftViewState extends ConsumerState<OpenShiftView> {
   final _base = TextEditingController(text: '0');
   String? _error;
 
@@ -65,137 +68,165 @@ class _ShiftPanelState extends ConsumerState<ShiftPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final shift = ref.watch(currentShiftProvider);
-    final mustUpdate = ref.watch(mustUpdateProvider);
-    if (!canHandleCash(widget.staff.role)) {
-      return const Text('Tu rol no abre ni cierra turnos.');
-    }
-    return switch (shift) {
-      AsyncData(value: null) => SizedBox(
-        width: 320,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('No hay turno abierto. Para vender, abre uno.'),
-            const SizedBox(height: 8),
-            TextField(
-              key: const Key('opening-cash'),
-              controller: _base,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Base en efectivo',
-                prefixText: r'$ ',
-                errorText: _error,
-              ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('open-shift'),
-              icon: const Icon(Icons.lock_open),
-              label: const Text('Abrir turno'),
-              onPressed: _open,
-            ),
-          ],
+    final c = CarticaColors.of(context);
+    final form = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Hola, ${widget.staff.name}. ¿Con cuánto efectivo empiezas?',
+          key: const Key('welcome'),
+          style: TextStyle(
+            fontSize: isWide(context) ? 34 : 24,
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+            color: c.ink,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'No hay turno abierto. Cuenta lo que hay en el cajón para abrirlo: '
+          'al cerrar, la caja lo tiene en cuenta para el cuadre.',
+          style: TextStyle(fontSize: 16, color: c.muted),
+        ),
+        const SizedBox(height: 20),
+        TextField(
+          key: const Key('opening-cash'),
+          controller: _base,
+          keyboardType: TextInputType.number,
+          inputFormatters: [CopInputFormatter()],
+          textAlign: TextAlign.right,
+          style: TextStyle(
+            fontSize: 34,
+            fontWeight: FontWeight.w700,
+            color: c.ink,
+          ),
+          decoration: InputDecoration(
+            labelText: 'Base en efectivo',
+            prefixText: r'$ ',
+            errorText: _error,
+          ),
+          onSubmitted: (_) => _open(),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('open-shift'),
+          style: FilledButton.styleFrom(minimumSize: const Size(200, 64)),
+          onPressed: _open,
+          child: const Text('Abrir turno'),
+        ),
+      ],
+    );
+    final keypad = MoneyKeypad(
+      keyHeight: isWide(context) ? 72 : 60,
+      onDigits: (d) => setState(() {
+        _error = null;
+        typeMoney(_base, d);
+      }),
+      onErase: () => setState(() => eraseMoney(_base)),
+    );
+    return LayoutBuilder(
+      builder: (context, size) => SingleChildScrollView(
+        padding: EdgeInsets.all(size.maxWidth >= wideBreakpoint ? 40 : 16),
+        child: Center(
+          child: size.maxWidth >= wideBreakpoint
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1160),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: form),
+                      const SizedBox(width: 48),
+                      SizedBox(width: 340, child: keypad),
+                    ],
+                  ),
+                )
+              : Column(children: [form, const SizedBox(height: 16), keypad]),
         ),
       ),
-      AsyncData(value: final OpenShift open) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    );
+  }
+}
+
+/// Todo lo del turno en un solo sitio: cobrados, efectivo, cierre y, para el
+/// dueno, impresoras y caja principal (RF-018-10).
+class ShiftView extends ConsumerWidget {
+  const ShiftView({required this.staff, super.key});
+
+  final Staff staff;
+
+  void _push(BuildContext context, Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shift = ref.watch(currentShiftProvider);
+    if (!shift.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final open = shift.value;
+    final c = CarticaColors.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        if (open == null) ...[
+          Text(
+            'El turno está cerrado. Ábrelo desde Mesas para vender.',
+            key: const Key('shift-closed'),
+            style: TextStyle(fontSize: 16, color: c.ink),
+          ),
+          const SizedBox(height: 16),
+        ] else ...[
           Text(
             'Turno abierto desde las ${_hhmm(open.openedAt)} · '
             'base ${formatCop(open.openingCash)}',
             key: const Key('shift-open'),
+            style: TextStyle(fontSize: 16, color: c.ink),
           ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            key: const Key('new-order'),
-            icon: const Icon(Icons.add_shopping_cart),
-            label: const Text('Nuevo pedido'),
-            style: FilledButton.styleFrom(minimumSize: const Size(200, 56)),
-            onPressed: mustUpdate
-                ? null
-                : () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => NewOrderScreen(staff: widget.staff),
-                      ),
-                    );
-                    ref.invalidate(openOrdersProvider);
-                  },
-          ),
-          if ((ref.watch(floorProvider).value ?? const []).isNotEmpty) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('open-tables'),
-              icon: const Icon(Icons.table_restaurant),
-              label: const Text('Mesas'),
-              onPressed: mustUpdate
-                  ? null
-                  : () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => NewOrderScreen(
-                            staff: widget.staff,
-                            initialKind: OrderKind.table,
-                          ),
-                        ),
-                      );
-                      ref.invalidate(openOrdersProvider);
-                    },
+          const SizedBox(height: 16),
+          ActionTile(
+            key: const Key('paid-orders'),
+            icon: Icons.receipt_outlined,
+            label: 'Cobrados en este turno',
+            onTap: () => _push(
+              context,
+              PaidOrdersScreen(staff: staff, shiftId: open.id),
             ),
-          ],
-          const SizedBox(height: 12),
-          OpenOrdersList(staff: widget.staff),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                key: const Key('paid-orders'),
-                icon: const Icon(Icons.receipt),
-                label: const Text('Cobrados'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PaidOrdersScreen(staff: widget.staff, shiftId: open.id),
-                  ),
-                ),
-              ),
-              OutlinedButton.icon(
-                key: const Key('cash-move'),
-                icon: const Icon(Icons.swap_vert),
-                label: const Text('Entrada o salida de efectivo'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => CashMovementScreen(staff: widget.staff),
-                  ),
-                ),
-              ),
-              OutlinedButton.icon(
-                key: const Key('close-shift'),
-                icon: const Icon(Icons.lock),
-                label: const Text('Cerrar turno'),
-                onPressed: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => CloseShiftScreen(
-                        staff: widget.staff,
-                        shiftId: open.id,
-                      ),
-                    ),
-                  );
-                  ref.invalidate(currentShiftProvider);
-                },
-              ),
-            ],
+          ),
+          ActionTile(
+            key: const Key('cash-move'),
+            icon: Icons.swap_horiz,
+            label: 'Entrada o salida de efectivo',
+            onTap: () => _push(context, CashMovementScreen(staff: staff)),
+          ),
+          ActionTile(
+            key: const Key('close-shift'),
+            icon: Icons.lock_outline,
+            label: 'Cerrar turno',
+            onTap: () => _push(
+              context,
+              CloseShiftScreen(staff: staff, shiftId: open.id),
+            ),
           ),
         ],
-      ),
-      AsyncError(:final error) => Text('No se pudo leer el turno: $error'),
-      _ => const CircularProgressIndicator(),
-    };
+        if (staff.role == 'owner') ...[
+          ActionTile(
+            key: const Key('open-printers'),
+            icon: Icons.print_outlined,
+            label: 'Impresoras',
+            onTap: () => _push(context, const PrintersScreen()),
+          ),
+          ActionTile(
+            key: const Key('open-principal'),
+            icon: Icons.wifi_tethering,
+            label: 'Caja principal y meseros',
+            onTap: () => _push(context, PrincipalScreen(staff: staff)),
+          ),
+          const SmsReaderSwitch(forwarding: false),
+        ],
+      ],
+    );
   }
 }
 

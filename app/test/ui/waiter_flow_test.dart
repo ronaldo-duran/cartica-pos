@@ -242,6 +242,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('open-principal'));
     await tester.tap(find.byKey(const Key('principal-switch')));
     for (var i = 0; i < 5; i++) {

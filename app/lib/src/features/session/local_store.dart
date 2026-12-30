@@ -151,6 +151,17 @@ class LocalStore {
     return (await query.getSingle()).read(count) ?? 0;
   }
 
+  /// Ventas cobradas que aun no llegan a la nube (RF-018-09).
+  Future<int> pendingSales() async {
+    final count = _db.outbox.ulid.count();
+    final query = _db.selectOnly(_db.outbox)
+      ..addColumns([count])
+      ..where(
+        _db.outbox.sentAt.isNull() & _db.outbox.type.equals('order.paid'),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
   /// Eventos que la nube rechazo (RF-004-06).
   Future<int> quarantinedEvents() async {
     final count = _db.outbox.ulid.count();

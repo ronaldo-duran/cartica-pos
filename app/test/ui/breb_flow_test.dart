@@ -92,8 +92,10 @@ void main() {
     tester,
   ) async {
     await show(tester);
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('sms-reader'));
     expect(container(tester).read(smsReaderProvider).enabled, isTrue);
+    await tap(tester, const Key('nav-tables'));
 
     await tester.enterText(find.byKey(const Key('opening-cash')), '0');
     await tap(tester, const Key('open-shift'));
@@ -142,6 +144,7 @@ void main() {
     await tap(tester, const Key('breb-done'));
     expect(find.text('No hay pedidos abiertos.'), findsOneWidget);
 
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('close-shift'));
     expect(find.text('Bre-B: 1 por SMS · 0 a mano'), findsOneWidget);
   });
@@ -183,6 +186,7 @@ void main() {
       await tap(tester, const Key('breb-done'));
       expect(find.textContaining('esperando Bre-B'), findsNothing);
 
+      await tap(tester, const Key('nav-shift'));
       await tap(tester, const Key('close-shift'));
       expect(find.text('Bre-B: 0 por SMS · 1 a mano'), findsOneWidget);
     },

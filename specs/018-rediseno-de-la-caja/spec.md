@@ -1,6 +1,6 @@
 # 018 · Rediseno de la caja
 
-- **Estado:** Borrador
+- **Estado:** Aprobada (Ronaldo, 2026-12-30)
 - **Autor:** Claude, para Ronaldo Duran
 - **Fecha:** 2026-12-30
 - **Depende de:** 001, 002, 003, 006, 011, 012, 014, 017

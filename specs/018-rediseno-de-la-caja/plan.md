@@ -1,7 +1,7 @@
 # 018 · Plan de implementacion
 
 - **Spec:** `./spec.md`
-- **Estado:** Borrador
+- **Estado:** Aprobado
 - **Fecha:** 2026-12-30
 
 ## 1. Arquitectura

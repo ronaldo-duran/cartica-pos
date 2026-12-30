@@ -99,6 +99,7 @@ void main() {
     tester,
   ) async {
     await show(tester, owner);
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('open-printers'));
     expect(find.textContaining('Sin impresoras'), findsOneWidget);
 
@@ -145,6 +146,7 @@ void main() {
     await dismissToasts(tester);
 
     // Vender: la comanda sale al enviar.
+    await tap(tester, const Key('nav-tables'));
     await tester.enterText(find.byKey(const Key('opening-cash')), '0');
     await tap(tester, const Key('open-shift'));
     await tap(tester, const Key('new-order'));
@@ -175,6 +177,7 @@ void main() {
 
     // Reimprimir como COPIA y copiar el texto.
     transport.sent.clear();
+    await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('paid-orders'));
     await tap(tester, const Key('reprint-C1-0001'));
     expect(transport.text(saved.id), contains('*** COPIA ***'));
@@ -193,6 +196,7 @@ void main() {
   testWidgets('el cajero no ve la configuracion de impresoras', (tester) async {
     const cashier = Staff(id: 'S1', name: 'Luz', role: 'cashier', pinHash: '');
     await show(tester, cashier);
+    await tap(tester, const Key('nav-shift'));
     expect(find.byKey(const Key('open-printers')), findsNothing);
   });
 }

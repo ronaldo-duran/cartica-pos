@@ -57,6 +57,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('opening-cash')), '50.000');
     await tester.tap(find.byKey(const Key('open-shift')));
     await settle(tester);
+    await tester.tap(find.byKey(const Key('nav-shift')));
+    await settle(tester);
     expect(find.textContaining(r'base $ 50.000'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('cash-move')));
@@ -115,6 +117,9 @@ void main() {
 
     await tester.ensureVisible(find.byKey(const Key('close-done')));
     await tester.tap(find.byKey(const Key('close-done')));
+    await settle(tester);
+    expect(find.byKey(const Key('shift-closed')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('nav-tables')));
     await settle(tester);
     expect(find.textContaining('No hay turno abierto'), findsOneWidget);
 

@@ -5,10 +5,10 @@
 
 | ID | Tarea | Requisitos | Estado | Verificacion |
 | --- | --- | --- | --- | --- |
-| T-018-01 | Tema, colores de estado, letra e isotipo | RF-018-01, RNF-018-02, RNF-018-05 | Pendiente | Prueba de contraste y de arquitectura |
-| T-018-02 | Navegacion fija segun el ancho y el rol | RF-018-02, CA-018-06 | Pendiente | Prueba de widget por rol |
-| T-018-03 | Mesas con plano, cuadricula y pedidos abiertos | RF-018-03, RF-018-04, CA-018-01 | Pendiente | `floor_flow_test.dart` y prueba nueva |
-| T-018-04 | Aviso de conexion | RF-018-09, CA-018-04, RNF-018-06 | Pendiente | Prueba de widget sin red |
+| T-018-01 | Tema, colores de estado, letra e isotipo | RF-018-01, RNF-018-02, RNF-018-05 | Hecha | Prueba de contraste y de arquitectura |
+| T-018-02 | Navegacion fija segun el ancho y el rol | RF-018-02, CA-018-06 | Hecha | Prueba de widget por rol |
+| T-018-03 | Mesas con plano, cuadricula y pedidos abiertos | RF-018-03, RF-018-04, CA-018-01 | Hecha | `floor_flow_test.dart` y prueba nueva |
+| T-018-04 | Aviso de conexion | RF-018-09, CA-018-04, RNF-018-06 | Hecha | Prueba de widget sin red |
 | T-018-05 | Pedido con categorias, busqueda y conteos | RF-018-05, RF-018-06, CA-018-02 | Pendiente | `order_flow_test.dart` y prueba nueva |
 | T-018-06 | Adicionales con el total en el boton | RF-018-01 | Pendiente | `order_flow_test.dart` |
 | T-018-07 | Cobro con teclado, atajos y vueltas; espera Bre-B | RF-018-07, RF-018-08, CA-018-03 | Pendiente | Unitaria de atajos y `breb_flow_test.dart` |
@@ -19,3 +19,16 @@
 | T-018-12 | Tildes y trato de "tu" en los textos | RF-018-12 | Pendiente | Revision de textos |
 | T-018-13 | Tamanos de pantalla y botones de 48 dp | RNF-018-01, RNF-018-03 | Pendiente | Prueba de widget por tamano |
 | T-018-14 | Actualizar la demo de Windows y probar en Android | RNF-018-04 | Pendiente | Manual, con Ronaldo |
+
+## Cambios al implementar
+
+- **RF-018-02.** En pantallas angostas la barra de abajo se esconde dentro de
+  un pedido o un cobro, para dejarle el espacio al teclado y a la lista.
+- **RF-018-03.** Mesas se actualiza sola cada 5 segundos: los meseros abren
+  pedidos y piden cuentas desde el celular, y ahora es la pantalla de inicio.
+- **RF-018-04.** Los pedidos que no caben en la cuadricula (domicilios y mesas
+  que no estan dibujadas) salen debajo, en "Fuera del plano".
+- **RF-018-09.** El aviso cuenta ventas, no eventos: `LocalStore` suma
+  `pendingSales()`, que cuenta los `order.paid` sin subir. Es lo unico que se
+  agrega fuera de `ui/`; los eventos no cambian. RF-004-07 se mantiene: al lado
+  del estado siguen los eventos pendientes y la ultima sincronizacion.
