@@ -7,6 +7,7 @@ import 'package:cartica_pos/src/features/menu/menu_repository.dart';
 import 'package:cartica_pos/src/features/session/local_store.dart';
 import 'package:cartica_pos/src/features/session/providers.dart';
 import 'package:cartica_pos/src/ui/home_screen.dart';
+import 'package:cartica_pos/src/ui/widgets/order_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,8 +46,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> show(WidgetTester tester, Staff staff) async {
-    tester.view.physicalSize = const Size(1400, 2200);
-    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -74,6 +76,14 @@ void main() {
     await tap(tester, const Key('ask-ok'));
   }
 
+  void expectTotal(WidgetTester tester, String total) => expect(
+    find.descendant(
+      of: find.byKey(const Key('order-total')),
+      matching: find.text(total),
+    ),
+    findsOneWidget,
+  );
+
   testWidgets('mesa: agrega, envia, anula un item, cobra y anula el cobro', (
     tester,
   ) async {
@@ -98,30 +108,37 @@ void main() {
     await tap(tester, const Key('option-01JF0000000000000000000014'));
     await tester.enterText(find.byKey(const Key('item-note')), 'Doradas');
     await tap(tester, const Key('item-add'));
-    expect(find.text('2 x Empanada'), findsOneWidget);
+    final lines = find.byKey(const Key('order-lines'));
+    for (final text in ['Sin enviar', 'Empanada', '2']) {
+      expect(
+        find.descendant(of: lines, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Enviar 2 a cocina'), findsOneWidget);
     expect(find.text('Aji · Doradas'), findsOneWidget);
-    expect(find.text(r'Total $ 5.000'), findsOneWidget);
+    expectTotal(tester, r'$ 5.000');
 
     await tap(tester, const Key('order-send'));
     expect(find.text('Enviado a cocina'), findsOneWidget);
 
     await tap(tester, empanada);
     await tap(tester, const Key('item-add'));
-    expect(find.text(r'Total $ 7.500'), findsOneWidget);
+    expectTotal(tester, r'$ 7.500');
 
     // Quitar lo que no ha salido no pide motivo; anular lo enviado si.
-    final lines = find.byIcon(Icons.close);
-    await tester.ensureVisible(lines.last);
+    final removes = find.byIcon(Icons.close);
+    await tester.ensureVisible(removes.first);
     await tester.pumpAndSettle();
-    await tester.tap(lines.last);
+    await tester.tap(removes.first);
     await settle(tester);
-    expect(find.text(r'Total $ 5.000'), findsOneWidget);
+    expectTotal(tester, r'$ 5.000');
     await tester.ensureVisible(find.byIcon(Icons.close).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.close).first);
     await settle(tester);
     await answer(tester, 'Se quemaron');
-    expect(find.text(r'Total $ 0'), findsOneWidget);
+    expectTotal(tester, r'$ 0');
 
     await tap(tester, empanada);
     await tap(tester, const Key('item-add'));
@@ -130,7 +147,7 @@ void main() {
     await tap(tester, const Key('order-discount'));
     await answer(tester, '20');
     await answer(tester, 'Cliente frecuente');
-    expect(find.text(r'Total $ 2.000'), findsOneWidget);
+    expectTotal(tester, r'$ 2.000');
 
     await tap(tester, const Key('order-pay'));
     await tester.enterText(find.byKey(const Key('pay-cash')), '1000');
@@ -138,9 +155,10 @@ void main() {
     expect(find.text('Falta efectivo para cubrir el total.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('pay-cash')), '10000');
     await settle(tester);
+    expect(find.text(r'Efectivo de la venta $ 2.000'), findsOneWidget);
     expect(
-      find.text(r'Efectivo de la venta $ 2.000 · Vueltas $ 8.000'),
-      findsOneWidget,
+      tester.widget<MoneyText>(find.byKey(const Key('pay-change'))).amount,
+      8000,
     );
     await tap(tester, const Key('pay-confirm'));
     expect(find.text('No hay pedidos abiertos.'), findsOneWidget);

@@ -52,8 +52,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> show(WidgetTester tester, Staff staff) async {
-    tester.view.physicalSize = const Size(1400, 2200);
-    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {

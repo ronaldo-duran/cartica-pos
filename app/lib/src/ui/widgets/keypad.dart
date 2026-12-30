@@ -49,16 +49,19 @@ class MoneyKeypad extends StatelessWidget {
     required this.onDigits,
     required this.onErase,
     this.keyHeight = 72,
+    this.gap = 10,
     super.key,
   });
 
   final ValueChanged<String> onDigits;
   final VoidCallback onErase;
   final double keyHeight;
+  final double gap;
 
   @override
   Widget build(BuildContext context) => KeypadGrid(
     keyHeight: keyHeight,
+    gap: gap,
     keys: [
       for (final d in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'])
         KeypadButton(
@@ -78,24 +81,30 @@ class MoneyKeypad extends StatelessWidget {
 
 /// Doce teclas en tres columnas.
 class KeypadGrid extends StatelessWidget {
-  const KeypadGrid({required this.keys, this.keyHeight = 72, super.key});
+  const KeypadGrid({
+    required this.keys,
+    this.keyHeight = 72,
+    this.gap = 10,
+    super.key,
+  });
 
   final List<Widget> keys;
   final double keyHeight;
+  final double gap;
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       for (var row = 0; row < keys.length; row += 3) ...[
-        if (row > 0) const SizedBox(height: 10),
+        if (row > 0) SizedBox(height: gap),
         SizedBox(
           height: keyHeight,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = row; i < row + 3; i++) ...[
-                if (i > row) const SizedBox(width: 10),
+                if (i > row) SizedBox(width: gap),
                 Expanded(child: keys[i]),
               ],
             ],

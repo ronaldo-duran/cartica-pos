@@ -8,6 +8,9 @@ import '../features/breb/breb_waiter.dart';
 import '../features/breb/sms_reader.dart';
 import '../features/session/providers.dart';
 import '../money/cop.dart';
+import 'theme/cartica_theme.dart';
+import 'widgets/cartica_scaffold.dart';
+import 'widgets/order_tile.dart';
 
 /// Llave y QR de Bre-B que llegaron con la carta; null si no cobra asi.
 final brebConfigProvider = FutureProvider.autoDispose<BrebConfig?>(
@@ -98,7 +101,7 @@ class _BrebWaitState extends ConsumerState<BrebWaitScreen> {
           FilledButton(
             key: const Key('breb-manual-ok'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Si, ya pago'),
+            child: const Text('Sí, ya pagó'),
           ),
         ],
       ),
@@ -118,125 +121,224 @@ class _BrebWaitState extends ConsumerState<BrebWaitScreen> {
         .firstOrNull;
     final config = ref.watch(brebConfigProvider).value;
     final reader = ref.watch(smsReaderProvider);
-    final theme = Theme.of(context);
     if (wait == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Bre-B')),
-        body: const Center(child: Text('Esta espera ya no existe.')),
+      return const CarticaScaffold(
+        title: 'Bre-B',
+        child: Center(child: Text('Esta espera ya no existe.')),
       );
     }
-    final expired = BrebMatcher.expired(wait, ref.read(clockProvider)());
-    final qr = config?.qrBytes;
-    return Scaffold(
-      appBar: AppBar(title: Text('Bre-B · ${wait.orderNumber}')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            formatCop(wait.amount),
-            key: const Key('breb-amount'),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.displaySmall,
-          ),
-          const SizedBox(height: 12),
-          if (wait.status == BrebWaitStatus.waiting) ...[
-            if (qr != null)
-              Center(
-                child: Image.memory(
-                  qr,
-                  key: const Key('breb-qr'),
-                  width: 240,
-                  height: 240,
-                  filterQuality: FilterQuality.none,
-                  semanticLabel: 'QR de Bre-B del comercio',
+    final waiting = wait.status == BrebWaitStatus.waiting;
+    final code = waiting && config != null ? _code(config) : null;
+    final side = _status(wait, reader.enabled);
+    return CarticaScaffold(
+      title: 'Bre-B · ${wait.orderNumber}',
+      child: LayoutBuilder(
+        builder: (context, size) {
+          final wide = size.maxWidth >= wideBreakpoint;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(wide ? 32 : 16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: code == null ? 560 : 1140,
                 ),
+                child: wide && code != null
+                    ? Row(
+                        children: [
+                          Expanded(child: code),
+                          const SizedBox(width: 48),
+                          Expanded(child: side),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 16,
+                        children: [?code, side],
+                      ),
               ),
-            if (config?.key != null)
-              SelectableText(
-                'Llave: ${config!.key}',
-                key: const Key('breb-key'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge,
-              ),
-            const SizedBox(height: 16),
-            Text(
-              expired
-                  ? 'Pasaron 15 minutos: un SMS ya no confirma este cobro. '
-                        'Revisa el banco y confirma a mano.'
-                  : reader.enabled
-                  ? 'Esperando el SMS del banco...'
-                  : 'Esperando el pago. Si un celular pasa los SMS a la '
-                        'caja, se confirma solo; si no, confirma a mano.',
-              key: const Key('breb-status'),
-              textAlign: TextAlign.center,
             ),
-            if (!expired) ...[
-              const SizedBox(height: 8),
-              const Icon(Icons.hourglass_top, size: 40),
-            ],
-            const SizedBox(height: 24),
-            FilledButton.tonal(
+          );
+        },
+      ),
+    );
+  }
+
+  /// QR y llave del comercio, para que el cliente pague.
+  Widget _code(BrebConfig config) {
+    final c = CarticaColors.of(context);
+    final qr = config.qrBytes;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        spacing: 16,
+        children: [
+          if (qr != null)
+            Image.memory(
+              qr,
+              key: const Key('breb-qr'),
+              width: 260,
+              height: 260,
+              filterQuality: FilterQuality.none,
+              semanticLabel: 'QR de Bre-B del comercio',
+            ),
+          if (config.key != null)
+            SelectableText(
+              'Llave: ${config.key}',
+              key: const Key('breb-key'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: c.ink,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _status(BrebWait wait, bool readsSms) {
+    final c = CarticaColors.of(context);
+    final expired = BrebMatcher.expired(wait, ref.read(clockProvider)());
+    void leave({required bool paid}) {
+      ref.read(brebWaiterProvider.notifier).cancel(wait.id);
+      Navigator.of(context).pop(paid);
+    }
+
+    Widget notice(
+      String title,
+      IconData icon, {
+      required Color back,
+      required Color ink,
+      String? body,
+    }) => Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: back,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: ink, size: 28),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  key: const Key('breb-status'),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+                if (body != null)
+                  Text(body, style: TextStyle(fontSize: 14, color: ink)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        Text(
+          wait.status == BrebWaitStatus.paid ? 'Pagó' : 'El cliente paga',
+          style: TextStyle(fontSize: 17, color: c.muted),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: MoneyText(
+            wait.amount,
+            key: const Key('breb-amount'),
+            size: isWide(context) ? 60 : 40,
+          ),
+        ),
+        ...switch (wait.status) {
+          BrebWaitStatus.waiting => [
+            if (expired)
+              notice(
+                'Pasaron 15 minutos: un SMS ya no confirma este cobro. '
+                'Revisa el banco y confirma a mano.',
+                Icons.info_outline,
+                back: c.warnTint,
+                ink: c.warnInk,
+              )
+            else
+              notice(
+                readsSms
+                    ? 'Esperando el SMS del banco...'
+                    : 'Esperando el pago',
+                Icons.schedule,
+                back: c.brandTint,
+                ink: c.brandText,
+                body: readsSms
+                    ? 'Se confirma solo. Puedes seguir vendiendo mientras '
+                          'tanto.'
+                    : 'Si un celular pasa los SMS a la caja, se confirma '
+                          'solo; si no, confirma a mano.',
+              ),
+            FilledButton(
               key: const Key('breb-manual'),
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 60)),
               onPressed: _manual,
-              child: const Text('Ya pago: confirmar a mano'),
+              child: const Text('Ya pagó, confirmar a mano'),
             ),
-            TextButton(
+            OutlinedButton(
               key: const Key('breb-cancel'),
-              onPressed: () {
-                ref.read(brebWaiterProvider.notifier).cancel(wait.id);
-                Navigator.of(context).pop(false);
-              },
-              child: const Text('Cancelar y cobrar de otra forma'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
+              onPressed: () => leave(paid: false),
+              child: const Text('Cobrar de otra forma'),
             ),
-          ] else if (wait.status == BrebWaitStatus.paid) ...[
-            Icon(
-              Icons.check_circle,
-              size: 64,
-              color: theme.colorScheme.primary,
-            ),
-            Text(
+          ],
+          BrebWaitStatus.paid => [
+            notice(
               wait.bySms ? 'Pago confirmado por SMS' : 'Pago confirmado a mano',
-              key: const Key('breb-status'),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge,
+              Icons.check_circle_outline,
+              back: c.okTint,
+              ink: c.ok,
+              body: wait.message,
             ),
             if (wait.ambiguous)
               Text(
-                'Habia otro cobro esperando el mismo valor. Revisa en el '
+                'Había otro cobro esperando el mismo valor. Revisa en el '
                 'banco que este sea el pago correcto.',
                 key: const Key('breb-ambiguous'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: theme.colorScheme.tertiary),
+                style: TextStyle(fontSize: 16, color: c.warnInk),
               ),
-            if (wait.message != null)
-              Text(wait.message!, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
             FilledButton(
               key: const Key('breb-done'),
-              onPressed: () {
-                ref.read(brebWaiterProvider.notifier).cancel(wait.id);
-                Navigator.of(context).pop(true);
-              },
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 60)),
+              onPressed: () => leave(paid: true),
               child: const Text('Listo'),
             ),
-          ] else ...[
-            Text(
+          ],
+          BrebWaitStatus.failed => [
+            notice(
               wait.message ?? 'No se pudo cobrar.',
-              key: const Key('breb-status'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.error),
+              Icons.error_outline,
+              back: c.brandTint,
+              ink: c.brandText,
             ),
-            TextButton(
+            OutlinedButton(
               key: const Key('breb-cancel'),
-              onPressed: () {
-                ref.read(brebWaiterProvider.notifier).cancel(wait.id);
-                Navigator.of(context).pop(false);
-              },
+              onPressed: () => leave(paid: false),
               child: const Text('Volver'),
             ),
           ],
-        ],
-      ),
+        },
+      ],
     );
   }
 }
@@ -263,7 +365,7 @@ class BrebWaitsBanner extends ConsumerWidget {
               BrebWaitStatus.paid =>
                 '${w.orderNumber}: Bre-B confirmado'
                     '${w.bySms ? ' por SMS' : ' a mano'}'
-                    '${w.ambiguous ? '. Revisalo en el banco.' : ''}',
+                    '${w.ambiguous ? '. Revísalo en el banco.' : ''}',
               BrebWaitStatus.failed =>
                 '${w.orderNumber}: ${w.message ?? 'no se pudo cobrar'}',
             }),
