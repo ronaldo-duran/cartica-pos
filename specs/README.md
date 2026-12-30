@@ -44,6 +44,7 @@ El orden de trabajo y las fases estan en [la hoja de ruta](../docs/roadmap.md).
 | [015-facturacion-electronica-dian](./015-facturacion-electronica-dian/spec.md) | Factura electronica con proveedor autorizado | 3 | Idea |
 | [016-inventario-basico](./016-inventario-basico/spec.md) | Existencias y recetas simples | 3 | Implementada |
 | [017-plano-del-restaurante](./017-plano-del-restaurante/spec.md) | Salones y mesas dibujados en el panel | 2 | Implementada |
+| [018-rediseno-de-la-caja](./018-rediseno-de-la-caja/spec.md) | Marca de Cartica y pantallas mas rapidas en la caja y el mesero | 2 | Borrador |
 
 Estados: **Idea** (alcance a la vista), **Borrador** (completa, espera
 revision), **Aprobada** (se puede planear e implementar), **Implementada**.
