@@ -48,8 +48,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> show(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1400, 2600);
-    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

@@ -18,8 +18,9 @@ import '../features/session/session_controller.dart';
 import '../money/cop.dart';
 import 'breb_screens.dart';
 import 'floor_plan.dart';
+import 'item_dialog.dart';
 import 'menu_screen.dart';
-import 'order_screens.dart' show ItemChoice, ItemDialog, askText;
+import 'order_screens.dart' show askText;
 
 void _toast(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)

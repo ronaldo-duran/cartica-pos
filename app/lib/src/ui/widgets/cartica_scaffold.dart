@@ -33,6 +33,7 @@ class CarticaScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CarticaColors.of(context);
     final wide = isWide(context);
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
       backgroundColor: c.sunken,
       body: SafeArea(
@@ -48,10 +49,7 @@ class CarticaScaffold extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  if (Navigator.of(context).canPop()) ...[
-                    const BackButton(),
-                    const SizedBox(width: 4),
-                  ],
+                  if (canPop) const BackButton(),
                   Expanded(
                     child: Row(
                       children: [
@@ -61,7 +59,11 @@ class CarticaScaffold extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: wide ? 22 : 20,
+                              fontSize: wide
+                                  ? 22
+                                  : canPop
+                                  ? 18
+                                  : 20,
                               fontWeight: FontWeight.w700,
                               color: c.ink,
                             ),
@@ -83,10 +85,13 @@ class CarticaScaffold extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   ...actions,
-                  if (showConnection) ...[
-                    const SizedBox(width: 8),
-                    const ConnectionBadge(),
-                  ],
+                  if (showConnection)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.44,
+                      ),
+                      child: const ConnectionBadge(),
+                    ),
                 ],
               ),
             ),
@@ -144,25 +149,31 @@ class ConnectionBadge extends ConsumerWidget {
         children: [
           Icon(icon, size: 22, color: color),
           const SizedBox(width: 8),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                key: const Key('sync-status-text'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: color,
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  key: const Key('sync-status-text'),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
                 ),
-              ),
-              Text(
-                details,
-                key: const Key('sync-status-details'),
-                style: TextStyle(fontSize: 12, color: c.muted),
-              ),
-            ],
+                Text(
+                  details,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  key: const Key('sync-status-details'),
+                  style: TextStyle(fontSize: 12, color: c.muted),
+                ),
+              ],
+            ),
           ),
         ],
       ),

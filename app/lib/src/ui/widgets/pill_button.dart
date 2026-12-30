@@ -9,12 +9,16 @@ class PillButton extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onPressed,
+    this.dense = false,
     super.key,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onPressed;
+
+  /// Para varios en una fila angosta: el texto se encoge antes que cortarse.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +28,8 @@ class PillButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          minimumSize: const Size(48, 48),
+          padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 18),
           backgroundColor: selected ? c.ink : c.surface,
           foregroundColor: selected ? c.surface : c.ink,
           side: BorderSide(color: selected ? c.ink : c.line),
@@ -33,7 +37,9 @@ class PillButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Text(label),
+        child: dense
+            ? FittedBox(fit: BoxFit.scaleDown, child: Text(label))
+            : Text(label),
       ),
     );
   }

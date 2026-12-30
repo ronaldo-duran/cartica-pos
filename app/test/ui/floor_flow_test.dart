@@ -124,7 +124,7 @@ void main() {
       await tap(tester, const Key('item-add'));
       await tap(tester, const Key('order-bill'));
       expect(find.textContaining('Cuenta pedida'), findsWidgets);
-      expect(find.text('Tomo: Ana · Cuenta pedida'), findsOneWidget);
+      expect(find.text('Tomó: Ana · Cuenta pedida'), findsOneWidget);
 
       await tap(tester, const Key('order-move'));
       await tester.enterText(find.byKey(const Key('ask-text')), '7');
