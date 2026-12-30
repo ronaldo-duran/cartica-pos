@@ -7,6 +7,7 @@ import '../features/orders/order_math.dart';
 import '../features/orders/order_repository.dart';
 import '../features/session/local_store.dart';
 import '../features/session/providers.dart';
+import '../features/shift/shift_repository.dart';
 import '../money/cop.dart';
 import 'floor_plan.dart';
 import 'order_screen.dart';
@@ -14,6 +15,7 @@ import 'print_feedback.dart';
 import 'theme/cartica_theme.dart';
 import 'widgets/cartica_scaffold.dart';
 import 'widgets/keypad.dart';
+import 'widgets/order_tile.dart';
 import 'widgets/pill_button.dart';
 
 final openOrdersProvider = FutureProvider.autoDispose<List<OrderView>>(
@@ -309,18 +311,20 @@ class _TablePlan extends ConsumerWidget {
   }
 }
 
+/// Resumen del turno: base, entradas, salidas y ventas por medio.
+final shiftSummaryProvider = FutureProvider.autoDispose
+    .family<ShiftSummary, String>(
+      (ref, id) => ref.watch(shiftRepositoryProvider).summary(id),
+    );
+
 final paidOrdersProvider = FutureProvider.autoDispose
     .family<List<OrderView>, String>(
       (ref, shiftId) => ref.watch(orderRepositoryProvider).paidInShift(shiftId),
     );
 
 /// Pedidos cobrados del turno; el dueno puede anular uno (CA-006-02).
-class PaidOrdersScreen extends ConsumerWidget {
-  const PaidOrdersScreen({
-    required this.staff,
-    required this.shiftId,
-    super.key,
-  });
+class PaidOrdersList extends ConsumerWidget {
+  const PaidOrdersList({required this.staff, required this.shiftId, super.key});
 
   final Staff staff;
   final String shiftId;
@@ -337,7 +341,7 @@ class PaidOrdersScreen extends ConsumerWidget {
         .receiptText(order, cashTendered: order.cashTendered);
     await Clipboard.setData(ClipboardData(text: text));
     messenger.showSnackBar(
-      const SnackBar(content: Text('Ticket copiado. Pegalo en WhatsApp.')),
+      const SnackBar(content: Text('Ticket copiado. Pégalo en WhatsApp.')),
     );
   }
 
@@ -358,7 +362,9 @@ class PaidOrdersScreen extends ConsumerWidget {
       await ref
           .read(orderRepositoryProvider)
           .voidOrder(staff: staff, orderId: order.id, reason: reason);
-      ref.invalidate(paidOrdersProvider(shiftId));
+      ref
+        ..invalidate(paidOrdersProvider(shiftId))
+        ..invalidate(shiftSummaryProvider(shiftId));
     } on OrderException catch (e) {
       if (context.mounted) {
         _toast(context, e.message);
@@ -369,56 +375,104 @@ class PaidOrdersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(paidOrdersProvider(shiftId));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cobrados del turno')),
-      body: switch (orders) {
-        AsyncData(:final value) when value.isEmpty => const Center(
-          child: Text('Aun no hay pedidos cobrados.'),
+    final c = CarticaColors.of(context);
+    return switch (orders) {
+      AsyncData(:final value) when value.isEmpty => Center(
+        child: Text(
+          'Aún no hay pedidos cobrados.',
+          style: TextStyle(fontSize: 16, color: c.muted),
         ),
-        AsyncData(:final value) => ListView(
-          children: [
-            for (final order in value)
-              ListTile(
-                key: Key('paid-${order.number}'),
-                title: Text('${order.number} · ${order.title}'),
-                subtitle: Text(formatCop(order.total)),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      key: Key('reprint-${order.number}'),
-                      tooltip: 'Reimprimir ticket (COPIA)',
-                      icon: const Icon(Icons.print),
-                      onPressed: () => printInBackground(
-                        ScaffoldMessenger.of(context),
-                        () => ref
-                            .read(printServiceProvider)
-                            .printReceipt(
-                              order,
-                              cashTendered: order.cashTendered,
-                              copy: true,
-                            ),
-                      ),
-                    ),
-                    IconButton(
-                      key: Key('copy-${order.number}'),
-                      tooltip: 'Copiar ticket',
-                      icon: const Icon(Icons.copy),
-                      onPressed: () => _copy(context, ref, order),
-                    ),
-                    if (staff.role == 'owner')
-                      TextButton(
-                        key: Key('void-${order.number}'),
-                        onPressed: () => _void(context, ref, order),
-                        child: const Text('Anular'),
-                      ),
-                  ],
+      ),
+      AsyncData(:final value) => ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        itemCount: value.length,
+        separatorBuilder: (_, _) => const Divider(),
+        itemBuilder: (context, i) => _row(context, ref, value[i]),
+      ),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+
+  Widget _row(BuildContext context, WidgetRef ref, OrderView order) {
+    final c = CarticaColors.of(context);
+    return Padding(
+      key: Key('paid-${order.number}'),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  order.title.replaceAll(' ${order.number}', ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: c.ink,
+                  ),
                 ),
-              ),
-          ],
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+                Text(
+                  order.number,
+                  style: TextStyle(fontSize: 13, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          MoneyText(order.total),
+          const SizedBox(width: 4),
+          IconButton(
+            key: Key('reprint-${order.number}'),
+            tooltip: 'Reimprimir ticket (COPIA)',
+            icon: const Icon(Icons.print_outlined),
+            onPressed: () => printInBackground(
+              ScaffoldMessenger.of(context),
+              () => ref
+                  .read(printServiceProvider)
+                  .printReceipt(
+                    order,
+                    cashTendered: order.cashTendered,
+                    copy: true,
+                  ),
+            ),
+          ),
+          IconButton(
+            key: Key('copy-${order.number}'),
+            tooltip: 'Copiar ticket',
+            icon: const Icon(Icons.copy),
+            onPressed: () => _copy(context, ref, order),
+          ),
+          if (staff.role == 'owner')
+            IconButton(
+              key: Key('void-${order.number}'),
+              tooltip: 'Anular',
+              color: c.brandText,
+              icon: const Icon(Icons.block),
+              onPressed: () => _void(context, ref, order),
+            ),
+        ],
+      ),
     );
   }
+}
+
+/// Los cobrados en su propia pantalla, para el celular.
+class PaidOrdersScreen extends StatelessWidget {
+  const PaidOrdersScreen({
+    required this.staff,
+    required this.shiftId,
+    super.key,
+  });
+
+  final Staff staff;
+  final String shiftId;
+
+  @override
+  Widget build(BuildContext context) => CarticaScaffold(
+    title: 'Cobrados',
+    child: PaidOrdersList(staff: staff, shiftId: shiftId),
+  );
 }

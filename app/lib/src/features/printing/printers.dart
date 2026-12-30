@@ -173,7 +173,7 @@ class SystemPrinterTransport implements PrinterTransport {
     } on FileSystemException catch (e) {
       throw PrinterUnavailable(printer.name, e.message);
     } on TimeoutException {
-      throw PrinterUnavailable(printer.name, 'no respondio');
+      throw PrinterUnavailable(printer.name, 'no respondió');
     }
   }
 }

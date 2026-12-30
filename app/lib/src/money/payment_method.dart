@@ -3,7 +3,7 @@
 enum PaymentMethod {
   cash('Efectivo'),
   transfer('Transferencia'),
-  card('Datafono'),
+  card('Datáfono'),
   breb('Bre-B');
 
   const PaymentMethod(this.label);

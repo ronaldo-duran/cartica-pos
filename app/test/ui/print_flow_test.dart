@@ -123,7 +123,7 @@ void main() {
     await tap(tester, const Key('printer-station-01JF0000000000000000000010'));
     await tap(tester, const Key('printer-save'));
     expect(find.text('Cocina'), findsOneWidget);
-    expect(find.textContaining('58 mm · tickets · 1 estacion'), findsOneWidget);
+    expect(find.textContaining('58 mm · tickets · 1 estación'), findsOneWidget);
 
     final saved = (await tester.runAsync(() => PrinterStore(db).all()))!.single;
     expect(saved.openDrawer, isTrue);
@@ -131,7 +131,7 @@ void main() {
 
     await tap(tester, Key('printer-test-${saved.id}'));
     expect(find.text('Prueba enviada'), findsOneWidget);
-    expect(transport.text(saved.id), contains('Pagina de prueba'));
+    expect(transport.text(saved.id), contains('Página de prueba'));
     transport.sent.clear();
 
     // Editar: pasar a USB compartida en Windows.
@@ -179,7 +179,6 @@ void main() {
     // Reimprimir como COPIA y copiar el texto.
     transport.sent.clear();
     await tap(tester, const Key('nav-shift'));
-    await tap(tester, const Key('paid-orders'));
     await tap(tester, const Key('reprint-C1-0001'));
     expect(transport.text(saved.id), contains('*** COPIA ***'));
     await tap(tester, const Key('copy-C1-0001'));
@@ -187,8 +186,6 @@ void main() {
     expect(clipboard, contains('C1-0001'));
 
     // Quitar la impresora.
-    await tester.pageBack();
-    await settle(tester);
     await tap(tester, const Key('open-printers'));
     await tap(tester, Key('printer-delete-${saved.id}'));
     expect(find.textContaining('Sin impresoras'), findsOneWidget);

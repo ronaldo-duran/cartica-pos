@@ -164,7 +164,7 @@ List<SlipLine> receiptSlip({
     ],
     const SlipLine.rule(),
     const SlipLine(
-      'Este documento no es una factura electronica.',
+      'Este documento no es una factura electrónica.',
       align: SlipAlign.center,
     ),
     if (preBill)
@@ -180,7 +180,7 @@ List<SlipLine> testSlip({
   required int widthMm,
 }) => [
   const SlipLine('Cartica POS', big: true, bold: true, align: SlipAlign.center),
-  const SlipLine('Pagina de prueba', align: SlipAlign.center),
+  const SlipLine('Página de prueba', align: SlipAlign.center),
   SlipLine(printerName, align: SlipAlign.center),
   SlipLine(
     'Ancho $widthMm mm, ${columnsFor(widthMm)} letras',

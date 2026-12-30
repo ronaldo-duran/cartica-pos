@@ -137,7 +137,7 @@ void main() {
     expect(text, contains('Efectivo recibido'));
     expect(text, contains('Vueltas'));
     expect(text, contains(r'$ 30.000'));
-    expect(text, contains('no es una factura electronica'));
+    expect(text, contains('no es una factura electrónica'));
     expect(text, isNot(contains('Cliente:')));
     for (final row in text.split('\n')) {
       expect(row.length, lessThanOrEqualTo(48));

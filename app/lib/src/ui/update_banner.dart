@@ -5,6 +5,7 @@ import '../features/session/providers.dart';
 import '../features/sync/sync_status.dart';
 import '../features/updates/update_service.dart';
 import 'shift_screens.dart';
+import 'theme/cartica_theme.dart';
 
 final updateStatusProvider = FutureProvider.autoDispose<UpdateStatus>((ref) {
   // Se vuelve a leer cada vez que cambia la sincronizacion.
@@ -58,7 +59,7 @@ class _UpdateBannerState extends ConsumerState<UpdateBanner> {
           _progress = null;
           _error = e is UpdateCorrupt
               ? e.toString()
-              : 'No se pudo descargar la actualizacion. Revisa el internet.';
+              : 'No se pudo descargar la actualización. Revisa el internet.';
         });
       }
     }
@@ -72,53 +73,75 @@ class _UpdateBannerState extends ConsumerState<UpdateBanner> {
     if (status == null || (!status.available && !mustUpdate)) {
       return const SizedBox.shrink();
     }
-    final scheme = Theme.of(context).colorScheme;
+    final c = CarticaColors.of(context);
+    final ink = mustUpdate ? c.brandText : c.ink;
     final latest = status.latest;
     final canUpdate =
         latest != null &&
         status.available &&
         _progress == null &&
         (mustUpdate || !shiftOpen);
-    return MaterialBanner(
+    final wide = isWide(context);
+    final button = FilledButton(
+      key: const Key('update-now'),
+      onPressed: canUpdate ? () => _update(status) : null,
+      child: const Text('Actualizar'),
+    );
+    return Container(
       key: const Key('update-banner'),
-      backgroundColor: mustUpdate
-          ? scheme.errorContainer
-          : scheme.secondaryContainer,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      width: double.infinity,
+      color: mustUpdate ? c.brandTint : c.warnTint,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
         children: [
-          Text(
-            mustUpdate
-                ? 'Esta version (${status.current}) ya no es compatible. '
-                      'Actualiza para seguir vendiendo; lo pendiente no se '
-                      'pierde.'
-                : 'Hay una version nueva: ${latest!.version}.',
-            key: const Key('update-text'),
+          Icon(Icons.system_update_outlined, color: ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mustUpdate
+                      ? 'Esta versión (${status.current}) ya no es compatible. '
+                            'Actualiza para seguir vendiendo; lo pendiente no '
+                            'se pierde.'
+                      : 'Hay una versión nueva: ${latest!.version}.',
+                  key: const Key('update-text'),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+                if (latest?.notes != null && status.available)
+                  Text(latest!.notes!, style: TextStyle(color: c.ink)),
+                if (!mustUpdate && shiftOpen)
+                  Text(
+                    'Cierra el turno para actualizar.',
+                    key: const Key('update-after-shift'),
+                    style: TextStyle(color: c.ink),
+                  ),
+                if (_progress != null)
+                  LinearProgressIndicator(
+                    value: _progress == 0 ? null : _progress,
+                  ),
+                if (_error != null)
+                  Text(
+                    _error!,
+                    key: const Key('update-error'),
+                    style: TextStyle(color: c.brandText),
+                  ),
+                if (!wide)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: button,
+                  ),
+              ],
+            ),
           ),
-          if (latest?.notes != null && status.available) Text(latest!.notes!),
-          if (!mustUpdate && shiftOpen)
-            const Text(
-              'Cierra el turno para actualizar.',
-              key: Key('update-after-shift'),
-            ),
-          if (_progress != null)
-            LinearProgressIndicator(value: _progress == 0 ? null : _progress),
-          if (_error != null)
-            Text(
-              _error!,
-              key: const Key('update-error'),
-              style: TextStyle(color: scheme.error),
-            ),
+          if (wide) ...[const SizedBox(width: 12), button],
         ],
       ),
-      actions: [
-        FilledButton(
-          key: const Key('update-now'),
-          onPressed: canUpdate ? () => _update(status) : null,
-          child: const Text('Actualizar'),
-        ),
-      ],
     );
   }
 }

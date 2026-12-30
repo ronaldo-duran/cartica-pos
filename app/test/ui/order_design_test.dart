@@ -24,6 +24,9 @@ import 'shift_flow_test.dart' show settle;
 
 /// Tomar el pedido y cobrar con el rediseno (spec 018).
 void main() {
+  // Un aviso encima de un boton es un fallo, no una advertencia.
+  setUp(() => WidgetController.hitTestWarningShouldBeFatal = true);
+  tearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
   late AppDatabase db;
   late OrderRepository orders;
 

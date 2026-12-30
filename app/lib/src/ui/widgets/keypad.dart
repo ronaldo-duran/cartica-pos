@@ -150,8 +150,9 @@ class KeypadButton extends StatelessWidget {
             ? Icon(icon, size: 26, semanticLabel: label)
             : Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 26,
+                // Las palabras ('Entrar') van mas pequenas que las cifras.
+                style: TextStyle(
+                  fontSize: label.length > 3 ? 18 : 26,
                   fontWeight: FontWeight.w600,
                 ),
               ),

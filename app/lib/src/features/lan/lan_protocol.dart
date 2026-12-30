@@ -15,7 +15,7 @@ class LanUnavailable implements Exception {
   const LanUnavailable();
 
   @override
-  String toString() => 'Sin conexion con la caja';
+  String toString() => 'Sin conexión con la caja';
 }
 
 /// La caja principal contesto que no. [code] dice por que; [message] es

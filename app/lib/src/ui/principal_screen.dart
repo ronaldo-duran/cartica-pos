@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/lan/principal_controller.dart';
 import '../features/session/local_store.dart';
+import 'theme/cartica_theme.dart';
+import 'widgets/cartica_scaffold.dart';
+import 'widgets/form_body.dart';
 
 String _hhmm(DateTime t) {
   final local = t.toLocal();
@@ -48,111 +51,118 @@ class _PrincipalScreenState extends ConsumerState<PrincipalScreen> {
     final state = ref.watch(principalProvider);
     final controller = ref.read(principalProvider.notifier);
     final port = controller.port;
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Caja principal')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    final c = CarticaColors.of(context);
+    final heading = TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      color: c.ink,
+    );
+    return CarticaScaffold(
+      title: 'Caja principal',
+      child: FormBody(
         children: [
-          SwitchListTile(
-            key: const Key('principal-switch'),
-            title: const Text('Recibir pedidos de los meseros'),
-            subtitle: const Text(
-              'Los celulares le hablan a esta caja por el wifi del local, '
-              'aunque no haya internet. Deja la app abierta.',
+          Panel(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: SwitchListTile(
+              key: const Key('principal-switch'),
+              title: const Text('Recibir pedidos de los meseros'),
+              subtitle: const Text(
+                'Los celulares le hablan a esta caja por el wifi del local, '
+                'aunque no haya internet. Deja la app abierta.',
+              ),
+              value: state.running,
+              onChanged: (on) => on ? controller.start() : controller.stop(),
             ),
-            value: state.running,
-            onChanged: (on) => on ? controller.start() : controller.stop(),
           ),
           if (state.error != null)
-            Text(
-              state.error!,
-              key: const Key('principal-error'),
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          if (state.running) ...[
-            const SizedBox(height: 8),
-            Text(
-              state.addresses.isEmpty
-                  ? 'Sin red local: conecta la caja al wifi.'
-                  : 'Direccion: ${state.addresses.map((a) => port == null || port == 8787 ? a : '$a:$port').join(' o ')}',
-              key: const Key('principal-address'),
-              style: theme.textTheme.titleMedium,
-            ),
-            Text(
-              'Celulares conectados ahora: ${state.connected}',
-              key: const Key('principal-connected'),
-            ),
-            const SizedBox(height: 16),
-            if (state.code case final code?)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text(
-                        code.code,
-                        key: const Key('principal-code'),
-                        style: theme.textTheme.displaySmall,
+            ErrorText(state.error!, key: const Key('principal-error')),
+          if (state.running)
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Text(
+                    state.addresses.isEmpty
+                        ? 'Sin red local: conecta la caja al wifi.'
+                        : 'Dirección: ${state.addresses.map((a) => port == null || port == 8787 ? a : '$a:$port').join(' o ')}',
+                    key: const Key('principal-address'),
+                    style: heading,
+                  ),
+                  Text(
+                    'Celulares conectados ahora: ${state.connected}',
+                    key: const Key('principal-connected'),
+                    style: TextStyle(fontSize: 15, color: c.muted),
+                  ),
+                  if (state.code case final code?) ...[
+                    Text(
+                      code.code,
+                      key: const Key('principal-code'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 48,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 6,
+                        color: c.brandText,
                       ),
-                      Text('Vence a las ${_hhmm(code.expiresAt)}'),
+                    ),
+                    Text(
+                      'Vence a las ${_hhmm(code.expiresAt)}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, color: c.muted),
+                    ),
+                  ] else
+                    FilledButton.icon(
+                      key: const Key('principal-pair'),
+                      icon: const Icon(Icons.phone_android),
+                      label: const Text('Emparejar un celular'),
+                      onPressed: () => controller.newCode(widget.staff.id),
+                    ),
+                ],
+              ),
+            ),
+          if (state.failures.isNotEmpty)
+            Panel(
+              key: const Key('principal-failures'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ErrorText(
+                    'No salió en: '
+                    '${state.failures.map((f) => f.printer).toSet().join(', ')}',
+                  ),
+                  Wrap(
+                    children: [
+                      TextButton(
+                        key: const Key('principal-retry'),
+                        onPressed: controller.retry,
+                        child: const Text('Reimprimir'),
+                      ),
+                      TextButton(
+                        onPressed: controller.dismissFailures,
+                        child: const Text('Descartar'),
+                      ),
                     ],
                   ),
-                ),
-              )
-            else
-              FilledButton.icon(
-                key: const Key('principal-pair'),
-                icon: const Icon(Icons.phone_android),
-                label: const Text('Emparejar un celular'),
-                onPressed: () => controller.newCode(widget.staff.id),
-              ),
-          ],
-          if (state.failures.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Card(
-              key: const Key('principal-failures'),
-              color: theme.colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'No salio en: '
-                      '${state.failures.map((f) => f.printer).toSet().join(', ')}',
-                    ),
-                    Row(
-                      children: [
-                        TextButton(
-                          key: const Key('principal-retry'),
-                          onPressed: controller.retry,
-                          child: const Text('Reimprimir'),
-                        ),
-                        TextButton(
-                          onPressed: controller.dismissFailures,
-                          child: const Text('Descartar'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
-          ],
-          const SizedBox(height: 16),
-          Text('Celulares emparejados', style: theme.textTheme.titleMedium),
+          Text('Celulares emparejados', style: heading),
           if (state.devices.isEmpty)
-            const Text('Ninguno todavia.')
-          else
-            for (final d in state.devices)
-              ListTile(
+            Text(
+              'Ninguno todavía.',
+              style: TextStyle(fontSize: 15, color: c.muted),
+            ),
+          for (final d in state.devices)
+            Panel(
+              padding: EdgeInsets.zero,
+              child: ListTile(
                 key: Key('device-${d.id}'),
                 title: Text(d.name),
                 subtitle: Text(
                   d.lastSeenAt == null
                       ? 'Sin conectarse'
-                      : 'Ultima vez ${_hhmm(d.lastSeenAt!)}',
+                      : 'Última vez ${_hhmm(d.lastSeenAt!)}',
                 ),
                 trailing: IconButton(
                   key: Key('device-remove-${d.id}'),
@@ -161,6 +171,7 @@ class _PrincipalScreenState extends ConsumerState<PrincipalScreen> {
                   onPressed: () => controller.remove(d.id),
                 ),
               ),
+            ),
         ],
       ),
     );
@@ -180,18 +191,16 @@ class PrincipalFailuresBanner extends ConsumerWidget {
     if (failures.isEmpty) {
       return const SizedBox.shrink();
     }
-    return MaterialBanner(
+    return StatusNotice(
       key: const Key('principal-banner'),
-      content: Text(
-        'No salio una comanda en '
-        '${failures.map((f) => f.printer).toSet().join(', ')}.',
+      icon: Icons.print_disabled_outlined,
+      title:
+          'No salió una comanda en '
+          '${failures.map((f) => f.printer).toSet().join(', ')}.',
+      action: TextButton(
+        onPressed: ref.read(principalProvider.notifier).retry,
+        child: const Text('Reimprimir'),
       ),
-      actions: [
-        TextButton(
-          onPressed: ref.read(principalProvider.notifier).retry,
-          child: const Text('Reimprimir'),
-        ),
-      ],
     );
   }
 }

@@ -34,6 +34,41 @@ void main() {
     }
   });
 
+  test('los textos llevan tildes (RF-018-12)', () {
+    final text = RegExp("'[^']* [^']*'");
+    final missing = RegExp(
+      r'\b(aqui|codigo|conexion|sesion|dueno|telefono|direccion|numero|pagina|'
+      r'tambien|todavia|minimo|maximo|valido|invalido|vacio|version nueva|'
+      r'peticion|electronica|estacion|impresion|actualizacion|respondio|'
+      r'quedo|salio|ya no esta|no esta)\b',
+      caseSensitive: false,
+    );
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where(
+          (f) =>
+              f.path.endsWith('.dart') &&
+              !f.path.endsWith('.g.dart') &&
+              // Ahi van las palabras de los SMS, sin tildes a proposito.
+              !f.path.endsWith('sms_parser.dart'),
+        );
+    for (final file in files) {
+      for (final line in file.readAsLinesSync()) {
+        if (line.trimLeft().startsWith('//')) {
+          continue;
+        }
+        for (final m in text.allMatches(line)) {
+          expect(
+            missing.hasMatch(m[0]!),
+            isFalse,
+            reason: '${file.path}: ${m[0]}',
+          );
+        }
+      }
+    }
+  });
+
   test('el dinero nunca es double (RNF-002-02)', () {
     final sources = Directory('lib')
         .listSync(recursive: true)

@@ -201,13 +201,13 @@ void main() {
     expect(_has(bytes, [0x1B, 0x70]), isFalse);
 
     final text = await service.receiptText(paid, cashTendered: 0);
-    expect(text, contains('Datafono'));
+    expect(text, contains('Datáfono'));
     expect(text, contains('no es una factura'));
   });
 
   test('la pagina de prueba avisa si la impresora no responde', () async {
     expect(await service.printTest(counter), isEmpty);
-    expect(transport.text('C'), contains('Pagina de prueba'));
+    expect(transport.text('C'), contains('Página de prueba'));
     transport.off.add('B');
     final failures = await service.printTest(bar);
     expect(failures.single.printer, 'Bar');

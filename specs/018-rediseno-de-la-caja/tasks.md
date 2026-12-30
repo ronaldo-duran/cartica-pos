@@ -12,12 +12,12 @@
 | T-018-05 | Pedido con categorias, busqueda y conteos | RF-018-05, RF-018-06, CA-018-02 | Hecha | `order_flow_test.dart` y prueba nueva |
 | T-018-06 | Adicionales con el total en el boton | RF-018-01 | Hecha | `order_flow_test.dart` |
 | T-018-07 | Cobro con teclado, atajos y vueltas; espera Bre-B | RF-018-07, RF-018-08, CA-018-03 | Hecha | Unitaria de atajos y `breb_flow_test.dart` |
-| T-018-08 | Turno, cobrados y movimientos | RF-018-10 | Pendiente | `shift_flow_test.dart` |
-| T-018-09 | Cierre con diferencias al contar y pedidos abiertos | RF-018-11, CA-018-05 | Pendiente | `shift_flow_test.dart` |
-| T-018-10 | PIN, vincular, carta, impresoras y caja principal | RF-018-01 | Pendiente | `flow_test.dart` |
-| T-018-11 | Celular del mesero | RF-018-13 | Pendiente | `waiter_flow_test.dart` |
-| T-018-12 | Tildes y trato de "tu" en los textos | RF-018-12 | Pendiente | Revision de textos |
-| T-018-13 | Tamanos de pantalla y botones de 48 dp | RNF-018-01, RNF-018-03 | Pendiente | Prueba de widget por tamano |
+| T-018-08 | Turno, cobrados y movimientos | RF-018-10 | Hecha | `shift_flow_test.dart` |
+| T-018-09 | Cierre con diferencias al contar y pedidos abiertos | RF-018-11, CA-018-05 | Hecha | `shift_flow_test.dart` |
+| T-018-10 | PIN, vincular, carta, impresoras y caja principal | RF-018-01 | Hecha | `flow_test.dart` |
+| T-018-11 | Celular del mesero | RF-018-13 | Hecha | `waiter_flow_test.dart` |
+| T-018-12 | Tildes y trato de "tu" en los textos | RF-018-12 | Hecha | `architecture_test.dart` |
+| T-018-13 | Tamanos de pantalla y botones de 48 dp | RNF-018-01, RNF-018-03 | Hecha | `order_design_test.dart` y `shift_design_test.dart` |
 | T-018-14 | Actualizar la demo de Windows y probar en Android | RNF-018-04 | Pendiente | Manual, con Ronaldo |
 
 ## Cambios al implementar
@@ -40,3 +40,15 @@
 - **RF-018-07.** Tocar un medio le pone lo que falta por pagar. Si ya se habia
   escrito un valor en otro, el pago se divide; si no, pasa completo. El boton
   dice "Cobrar e imprimir" solo si hay una impresora de tickets.
+- **RF-018-01.** El mesero entra con el mismo teclado de PIN de la caja, en vez
+  de un campo de texto.
+- **RF-018-07.** Los avisos cortos ya no salen encima de los botones: en
+  pantalla ancha van abajo a la izquierda y en el celular por encima de la
+  barra de cobrar y enviar.
+- **RF-018-10.** En pantalla ancha los cobrados se ven de una vez en Turno; en
+  el celular siguen en su propia pantalla.
+- **RF-018-11.** Con pedidos abiertos el boton de cerrar queda apagado hasta
+  cobrarlos o pasarlos. La diferencia se dice con palabras: "Cuadra", "Faltan"
+  o "Sobran".
+- **RF-018-13.** En el celular la lista del pedido se abre en la misma pantalla
+  y "volver" regresa a la carta, no a las mesas.

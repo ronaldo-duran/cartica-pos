@@ -15,6 +15,7 @@ class CarticaScaffold extends StatelessWidget {
     this.actions = const [],
     this.banners = const [],
     this.showConnection = true,
+    this.toastLift = 0,
     super.key,
   });
 
@@ -29,76 +30,82 @@ class CarticaScaffold extends StatelessWidget {
   final bool showConnection;
   final Widget child;
 
+  /// Alto de la barra de botones de abajo, para que un aviso no la tape.
+  final double toastLift;
+
   @override
   Widget build(BuildContext context) {
     final c = CarticaColors.of(context);
     final wide = isWide(context);
     final canPop = Navigator.of(context).canPop();
-    return Scaffold(
-      backgroundColor: c.sunken,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: wide ? 72 : 64,
-              padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 12),
-              decoration: BoxDecoration(
-                color: c.surface,
-                border: Border(bottom: BorderSide(color: c.line)),
-              ),
-              child: Row(
-                children: [
-                  if (canPop) const BackButton(),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: wide
-                                  ? 22
-                                  : canPop
-                                  ? 18
-                                  : 20,
-                              fontWeight: FontWeight.w700,
-                              color: c.ink,
-                            ),
-                          ),
-                        ),
-                        if (wide && subtitle != null) ...[
-                          const SizedBox(width: 14),
+    return Theme(
+      data: toastTheme(context, lift: toastLift),
+      child: Scaffold(
+        backgroundColor: c.sunken,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: wide ? 72 : 64,
+                padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 12),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  border: Border(bottom: BorderSide(color: c.line)),
+                ),
+                child: Row(
+                  children: [
+                    if (canPop) const BackButton(),
+                    Expanded(
+                      child: Row(
+                        children: [
                           Flexible(
                             child: Text(
-                              subtitle!,
+                              title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 15, color: c.muted),
+                              style: TextStyle(
+                                fontSize: wide
+                                    ? 22
+                                    : canPop
+                                    ? 18
+                                    : 20,
+                                fontWeight: FontWeight.w700,
+                                color: c.ink,
+                              ),
                             ),
                           ),
+                          if (wide && subtitle != null) ...[
+                            const SizedBox(width: 14),
+                            Flexible(
+                              child: Text(
+                                subtitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 15, color: c.muted),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ...actions,
-                  if (showConnection)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * 0.44,
                       ),
-                      child: const ConnectionBadge(),
                     ),
-                ],
+                    const SizedBox(width: 8),
+                    ...actions,
+                    if (showConnection)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * 0.44,
+                        ),
+                        child: const ConnectionBadge(),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (showConnection) const ConnectionNotice(),
-            ...banners,
-            Expanded(child: child),
-          ],
+              if (showConnection) const ConnectionNotice(),
+              ...banners,
+              Expanded(child: child),
+            ],
+          ),
         ),
       ),
     );

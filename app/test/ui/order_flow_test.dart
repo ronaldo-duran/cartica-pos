@@ -164,11 +164,10 @@ void main() {
     expect(find.text('No hay pedidos abiertos.'), findsOneWidget);
 
     await tap(tester, const Key('nav-shift'));
-    await tap(tester, const Key('paid-orders'));
     expect(find.byKey(const Key('paid-C1-0001')), findsOneWidget);
     await tap(tester, const Key('void-C1-0001'));
     await answer(tester, 'Cliente se fue');
-    expect(find.text('Aun no hay pedidos cobrados.'), findsOneWidget);
+    expect(find.text('Aún no hay pedidos cobrados.'), findsOneWidget);
 
     final types = await tester.runAsync(
       () async => [for (final e in await db.select(db.outbox).get()) e.type],
@@ -222,10 +221,16 @@ void main() {
 
     await tap(tester, const Key('nav-shift'));
     await tap(tester, const Key('close-shift'));
+    // Se avisa desde el principio y no deja cerrar (RF-018-11, CA-018-05).
+    expect(find.text(r'Queda 1 pedido abierto por $ 5.500'), findsOneWidget);
+    VoidCallback? confirm() => tester
+        .widget<FilledButton>(find.byKey(const Key('close-confirm')))
+        .onPressed;
+    expect(confirm(), isNull);
     await tester.enterText(find.byKey(const Key('counted-cash')), '0');
-    await tap(tester, const Key('close-confirm'));
-    expect(find.textContaining('1 pedido abierto'), findsOneWidget);
     await tap(tester, const Key('carry-over'));
+    expect(find.byKey(const Key('close-open-orders')), findsNothing);
+    expect(confirm(), isNotNull);
     await tap(tester, const Key('close-confirm'));
     expect(find.text('Turno cerrado'), findsOneWidget);
   });

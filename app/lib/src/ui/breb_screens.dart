@@ -357,9 +357,10 @@ class BrebWaitsBanner extends ConsumerWidget {
     return Column(
       children: [
         for (final w in waits)
-          MaterialBanner(
+          StatusNotice(
             key: Key('breb-banner-${w.orderNumber}'),
-            content: Text(switch (w.status) {
+            icon: Icons.qr_code_2,
+            title: switch (w.status) {
               BrebWaitStatus.waiting =>
                 '${w.orderNumber}: esperando Bre-B por ${formatCop(w.amount)}',
               BrebWaitStatus.paid =>
@@ -368,17 +369,15 @@ class BrebWaitsBanner extends ConsumerWidget {
                     '${w.ambiguous ? '. Revísalo en el banco.' : ''}',
               BrebWaitStatus.failed =>
                 '${w.orderNumber}: ${w.message ?? 'no se pudo cobrar'}',
-            }),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<bool>(
-                    builder: (_) => BrebWaitScreen(waitId: w.id),
-                  ),
+            },
+            action: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<bool>(
+                  builder: (_) => BrebWaitScreen(waitId: w.id),
                 ),
-                child: const Text('Ver'),
               ),
-            ],
+              child: const Text('Ver'),
+            ),
           ),
       ],
     );

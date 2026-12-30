@@ -86,7 +86,7 @@ class LanApi {
         return _error(
           401,
           'device_revoked',
-          'Este celular ya no esta emparejado con la caja.',
+          'Este celular ya no está emparejado con la caja.',
         );
       }
       if (method == 'POST' && path == '/v1/session') {
@@ -155,7 +155,7 @@ class LanApi {
             ),
           ),
         ),
-        _ => _error(404, 'not_found', 'La caja no conoce esa peticion.'),
+        _ => _error(404, 'not_found', 'La caja no conoce esa petición.'),
       };
     } on OrderException catch (e) {
       return _error(422, 'order', e.message);
@@ -176,7 +176,7 @@ class LanApi {
         amount <= 0 ||
         receivedAt == null ||
         (reference != null && (reference is! String || reference.length > 4))) {
-      throw const FormatException('SMS invalido.');
+      throw const FormatException('SMS inválido.');
     }
     final sms = BrebSms(
       sender: BrebSmsParser.normalizeSender(_text(json, 'sender')),
@@ -285,7 +285,7 @@ class LanApi {
         .where((p) => p.id == productId)
         .firstOrNull;
     if (product == null) {
-      throw const OrderException('Ese producto ya no esta en la carta.');
+      throw const OrderException('Ese producto ya no está en la carta.');
     }
     await orders.addItem(
       staff: staff,

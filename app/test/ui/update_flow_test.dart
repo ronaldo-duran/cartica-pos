@@ -88,6 +88,9 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Key key) async {
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(key));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(key));
     await settle(tester);
   }
@@ -103,7 +106,7 @@ void main() {
   ) async {
     await known(versionJson(sha: good));
     await show(tester);
-    expect(find.text('Hay una version nueva: 0.4.0.'), findsOneWidget);
+    expect(find.text('Hay una versión nueva: 0.4.0.'), findsOneWidget);
     expect(find.text('Reportes'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('opening-cash')), '0');

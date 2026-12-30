@@ -79,20 +79,31 @@ void main() {
     await settle(tester);
     expect(find.text('Movimiento guardado'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('close-shift')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('close-shift')));
     await settle(tester);
     expect(find.textContaining(r'Esperado: $ 40.000'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('counted-cash')), '');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('close-confirm')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('close-confirm')));
     await settle(tester);
     expect(find.byKey(const Key('close-error')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('counted-cash')), '39000');
+    await tester.pump();
+    // La diferencia se ve mientras se cuenta (RF-018-11).
+    expect(find.text(r'Faltan $ 1.000'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('close-confirm')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('close-confirm')));
     await settle(tester);
 
     expect(find.text('Turno cerrado'), findsOneWidget);
     final diff = tester.widget<Text>(find.byKey(const Key('difference-cash')));
-    expect(diff.data, r'-$ 1.000');
+    expect(diff.data, r'Faltan $ 1.000');
 
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
